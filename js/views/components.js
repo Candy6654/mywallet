@@ -1,0 +1,92 @@
+import { h, icon, bubble, money, formatMonthLabel, formatDayLabel } from "../ui.js";
+import { state, refresh } from "../state.js";
+import { addMonths, currentMonth } from "../utils.js";
+import { getCategoryName } from "../transactions.js";
+import { openTransactionForm } from "./forms.js";
+
+export function pageHeader(title, { showSettings = true } = {}) {
+    return h(
+        "header",
+        { class: "page-header" },
+        h("h1", { class: "page-title" }, title),
+        showSettings
+            ? h("a", { class: "icon-btn", href: "#more", "aria-label": "Ví và cài đặt" }, icon("sliders"))
+            : null
+    );
+}
+
+export function sectionHead(title, link) {
+    return h(
+        "div",
+        { class: "section-head" },
+        h("h2", { class: "section-title" }, title),
+        link ? h("a", { class: "link-btn", href: link.href }, link.label) : null
+    );
+}
+
+export function monthSwitcher() {
+    const go = delta => {
+        state.month = addMonths(state.month, delta);
+        refresh();
+    };
+
+    return h(
+        "div",
+        { class: "month-switcher" },
+        h("button", { class: "icon-btn", type: "button", "aria-label": "Tháng trước", onclick: () => go(-1) }, icon("chevronLeft")),
+        h("button", {
+            class: "month-label",
+            type: "button",
+            title: "Về tháng hiện tại",
+            onclick: () => {
+                state.month = currentMonth();
+                refresh();
+            }
+        }, formatMonthLabel(state.month)),
+        h("button", { class: "icon-btn", type: "button", "aria-label": "Tháng sau", onclick: () => go(1) }, icon("chevronRight"))
+    );
+}
+
+export function emptyState({ emoji = "🪙", title, text, actionLabel, onAction }) {
+    return h(
+        "div",
+        { class: "empty" },
+        h("div", { class: "empty-emoji", "aria-hidden": "true" }, emoji),
+        h("p", { class: "empty-title" }, title),
+        text ? h("p", { class: "muted" }, text) : null,
+        actionLabel ? h("button", { class: "btn", type: "button", onclick: onAction }, actionLabel) : null
+    );
+}
+
+export function transactionRow(t, walletMap, { showDate = false } = {}) {
+    const isTransfer = t.type === "transfer";
+    const fromName = walletMap.get(t.walletId)?.name ?? "Ví đã xóa";
+    const toName = walletMap.get(t.toWalletId)?.name ?? "ví đã xóa";
+
+    const title = isTransfer ? "Chuyển tiền" : getCategoryName(t.category);
+    const amountText = t.type === "income"
+        ? money(t.amount, { sign: true })
+        : t.type === "expense"
+            ? money(-t.amount, { sign: true })
+            : money(t.amount);
+
+    return h(
+        "button",
+        { class: "tx-row", type: "button", onclick: () => openTransactionForm(t) },
+        bubble(isTransfer ? "transfer" : t.category),
+        h(
+            "span",
+            { class: "tx-main" },
+            h("span", { class: "tx-title" }, title),
+            h(
+                "span",
+                { class: "tx-sub" },
+                showDate ? h("span", { class: "tx-date" }, formatDayLabel(t.date)) : null,
+                h("span", { class: "pill" }, fromName),
+                isTransfer ? h("span", { class: "tx-note" }, `sang ${toName}`) : null,
+                t.note ? h("span", { class: "tx-note" }, t.note) : null
+            )
+        ),
+        h("span", { class: `tx-amount amt-${t.type} num` }, amountText)
+    );
+}

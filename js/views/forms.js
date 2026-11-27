@@ -1,0 +1,576 @@
+import {
+    h, icon, bubble, toast, prefs, openSheet, confirmDialog,
+    bindMoneyInput, getMoney, setMoney, categoryStyle
+} from "../ui.js";
+import { refresh } from "../state.js";
+import { STORES, saveItem } from "../database.js";
+import { todayISO, toDateString } from "../utils.js";
+import { getWallets, addWallet, updateWallet, removeWallet } from "../wallets.js";
+import { CATEGORIES, addTransaction, updateTransaction, removeTransaction } from "../transactions.js";
+import { getBudgets, setBudget, removeBudget } from "../budgets.js";
+
+/* ---------- Thành phần dùng chung trong form ---------- */
+
+// Tiền mệnh giá theo màu thật của tờ polymer Việt Nam, bấm để cộng nhanh vào số tiền
+const DENOMINATIONS = [
+    { value: 10000, color: "#9A8434" },
+    { value: 20000, color: "#3B6EA8" },
+    { value: 50000, color: "#C65A8C" },
+    { value: 100000, color: "#4C9A59" },
+    { value: 200000, color: "#C0583D" },
+    { value: 500000, color: "#2B8FB0" }
+];
+
+function denominationChips(input) {
+    return h(
+        "div",
+        { class: "notes", role: "group", "aria-label": "Cộng nhanh theo mệnh giá" },
+        h("button", {
+            class: "note note-zeros",
+            type: "button",
+            title: "Thêm ba số 0 (nhân 1.000)",
+            onclick: () => setMoney(input, getMoney(input) * 1000)
+        }, "000"),
+        DENOMINATIONS.map(({ value, color }) =>
+            h("button", {
+                class: "note",
+                type: "button",
+                style: { "--note": color },
+                "aria-label": `Cộng ${value.toLocaleString("vi-VN")} đồng`,
+                onclick: () => setMoney(input, getMoney(input) + value)
+            }, `+${value / 1000}k`)
+        )
+    );
+}
+
+function categoryGrid({ list, selected, onSelect, takenIds = [] }) {
+    const box = h("div", { class: "cat-grid", role: "group", "aria-label": "Danh mục" });
+
+    const paint = (items, current) => {
+        box.replaceChildren(
+            ...items.map(c =>
+                h(
+                    "button",
+                    {
+                        class: "cat",
+                        type: "button",
+                        "aria-pressed": String(c.id === current),
+                        disabled: takenIds.includes(c.id),
+                        onclick: () => {
+                            onSelect(c.id);
+                            paint(items, c.id);
+                        }
+                    },
+                    bubble(c.id),
+                    h("span", { class: "cat-name" }, c.name)
+                )
+            )
+        );
+    };
+
+    paint(list, selected);
+
+    return { el: box, repaint: paint };
+}
+
+function field(label, control, { id, hint } = {}) {
+    return h(
+        "div",
+        { class: "field" },
+        h("label", { for: id }, label),
+        control,
+        hint ? h("p", { class: "hint" }, hint) : null
+    );
+}
+
+function errorBox() {
+    const box = h("p", { class: "form-error", role: "alert", hidden: true });
+
+    return {
+        el: box,
+        show(message) {
+            box.textContent = message;
+            box.hidden = !message;
+        }
+    };
+}
+
+/* ---------- Form giao dịch ---------- */
+
+export async function openTransactionForm(existing = null) {
+    const wallets = await getWallets();
+
+    if (wallets.length === 0) return openWalletForm(null, { first: true });
+
+    const lastWallet = prefs.get("lastWallet");
+    const form = {
+        type: existing?.type ?? "expense",
+        category: existing?.category ?? null
+    };
+    let busy = false;
+
+    const TYPES = [
+        ["expense", "Chi tiêu"],
+        ["income", "Thu nhập"],
+        ["transfer", "Chuyển tiền"]
+    ];
+
+    const segButtons = TYPES.map(([type, label]) =>
+        h("button", {
+            class: "seg-btn",
+            type: "button",
+            "data-type": type,
+            disabled: type === "transfer" && wallets.length < 2,
+            title: type === "transfer" && wallets.length < 2 ? "Cần ít nhất 2 ví để chuyển tiền" : null,
+            onclick: () => setType(type)
+        }, label)
+    );
+
+    // Số tiền
+    const amountInput = h("input", {
+        id: "f-amount",
+        class: "amount-input num",
+        type: "text",
+        inputmode: "numeric",
+        autocomplete: "off",
+        placeholder: "0",
+        "aria-label": "Số tiền (đồng)",
+        "data-autofocus": ""
+    });
+    bindMoneyInput(amountInput);
+    setMoney(amountInput, existing?.amount ?? 0);
+
+    const amountField = h(
+        "div",
+        { class: "amount-block" },
+        h("div", { class: "amount-wrap" }, amountInput, h("span", { class: "amount-suffix" }, "₫")),
+        denominationChips(amountInput)
+    );
+
+    // Danh mục
+    const cats = categoryGrid({
+        list: CATEGORIES[form.type] ?? [],
+        selected: form.category,
+        onSelect: id => { form.category = id; }
+    });
+    const catField = h("div", { class: "field" }, h("span", { class: "label" }, "Danh mục"), cats.el);
+
+    // Ví
+    const walletOptions = list => list.map(w => h("option", { value: w.id }, w.name));
+    const fromSelect = h("select", { id: "f-wallet", onchange: () => fillToSelect() }, walletOptions(wallets));
+    fromSelect.value = existing?.walletId ?? (wallets.some(w => w.id === lastWallet) ? lastWallet : wallets[0].id);
+
+    const toSelect = h("select", { id: "f-to" });
+    const fromLabel = h("label", { for: "f-wallet" }, "Ví");
+
+    const fromField = h("div", { class: "field" }, fromLabel, fromSelect);
+    const toField = h("div", { class: "field", hidden: true }, h("label", { for: "f-to" }, "Đến ví"), toSelect);
+
+    function fillToSelect() {
+        const options = wallets.filter(w => w.id !== fromSelect.value);
+        const keep = toSelect.value || existing?.toWalletId;
+
+        toSelect.replaceChildren(...walletOptions(options));
+        toSelect.value = options.some(w => w.id === keep) ? keep : (options[0]?.id ?? "");
+    }
+
+    // Ngày
+    const dateInput = h("input", { id: "f-date", type: "date", value: existing?.date ?? todayISO() });
+    const setDate = date => { dateInput.value = date; };
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    const dateField = h(
+        "div",
+        { class: "field" },
+        h("label", { for: "f-date" }, "Ngày"),
+        h(
+            "div",
+            { class: "date-row" },
+            dateInput,
+            h("button", { class: "chip", type: "button", onclick: () => setDate(todayISO()) }, "Hôm nay"),
+            h("button", { class: "chip", type: "button", onclick: () => setDate(toDateString(yesterday)) }, "Hôm qua")
+        )
+    );
+
+    // Ghi chú
+    const noteInput = h("input", {
+        id: "f-note",
+        type: "text",
+        maxlength: "200",
+        autocomplete: "off",
+        placeholder: "Ví dụ: Cơm trưa với team",
+        value: existing?.note ?? ""
+    });
+
+    const error = errorBox();
+
+    const primaryButton = h("button", { class: "btn", type: "submit" }, existing ? "Lưu thay đổi" : "Lưu giao dịch");
+    const actions = h("div", { class: "actions" }, primaryButton);
+
+    if (existing) {
+        actions.append(
+            h("button", { class: "btn btn-danger btn-icon", type: "button", onclick: removeCurrent }, icon("trash", 18), "Xóa")
+        );
+    } else {
+        actions.prepend(
+            h("button", { class: "btn btn-secondary", type: "button", onclick: () => submit(true) }, "Lưu và thêm tiếp")
+        );
+    }
+
+    const root = h(
+        "form",
+        {
+            class: "tx-form",
+            novalidate: true,
+            onsubmit: event => {
+                event.preventDefault();
+                submit(false);
+            }
+        },
+        h("div", { class: "segmented", role: "group", "aria-label": "Loại giao dịch" }, segButtons),
+        amountField,
+        catField,
+        h("div", { class: "field-row" }, fromField, toField),
+        dateField,
+        field("Ghi chú", noteInput, { id: "f-note" }),
+        error.el,
+        actions
+    );
+
+    function setType(type) {
+        form.type = type;
+        root.dataset.type = type;
+
+        for (const button of segButtons) {
+            button.setAttribute("aria-pressed", String(button.dataset.type === type));
+        }
+
+        const isTransfer = type === "transfer";
+
+        catField.hidden = isTransfer;
+        toField.hidden = !isTransfer;
+        fromLabel.textContent = isTransfer ? "Từ ví" : "Ví";
+
+        if (isTransfer) {
+            fillToSelect();
+        } else {
+            if (!CATEGORIES[type].some(c => c.id === form.category)) form.category = null;
+            cats.repaint(CATEGORIES[type], form.category);
+        }
+    }
+
+    async function submit(addAnother) {
+        if (busy) return;
+
+        error.show("");
+
+        const amount = getMoney(amountInput);
+
+        if (!amount) {
+            error.show("Hãy nhập số tiền lớn hơn 0.");
+            amountInput.focus();
+            return;
+        }
+
+        if (form.type !== "transfer" && !form.category) {
+            error.show("Hãy chọn danh mục cho giao dịch.");
+            cats.el.scrollIntoView?.({ block: "center", behavior: "smooth" });
+            return;
+        }
+
+        const data = {
+            type: form.type,
+            amount,
+            walletId: fromSelect.value,
+            toWalletId: form.type === "transfer" ? toSelect.value : undefined,
+            category: form.type === "transfer" ? undefined : form.category,
+            date: dateInput.value,
+            note: noteInput.value
+        };
+
+        busy = true;
+
+        try {
+            if (existing) await updateTransaction(existing.id, data);
+            else await addTransaction(data);
+        } catch (err) {
+            error.show(err.message);
+            busy = false;
+            return;
+        }
+
+        busy = false;
+        prefs.set("lastWallet", data.walletId);
+        await refresh();
+
+        if (addAnother) {
+            setMoney(amountInput, 0);
+            noteInput.value = "";
+            toast("Đã lưu giao dịch");
+            amountInput.focus();
+        } else {
+            sheet.close();
+            toast(existing ? "Đã cập nhật giao dịch" : "Đã lưu giao dịch");
+        }
+    }
+
+    async function removeCurrent() {
+        if (busy) return;
+
+        busy = true;
+        await removeTransaction(existing.id);
+        sheet.close();
+        await refresh();
+
+        toast("Đã xóa giao dịch", {
+            duration: 6000,
+            action: {
+                label: "Hoàn tác",
+                onClick: async () => {
+                    await saveItem(STORES.TRANSACTIONS, existing);
+                    await refresh();
+                }
+            }
+        });
+    }
+
+    const sheet = openSheet({
+        title: existing ? "Sửa giao dịch" : "Thêm giao dịch",
+        body: root
+    });
+
+    setType(form.type);
+
+    if (existing?.type === "transfer") toSelect.value = existing.toWalletId;
+}
+
+/* ---------- Form ví ---------- */
+
+export function openWalletForm(wallet = null, { first = false } = {}) {
+    const nameInput = h("input", {
+        id: "w-name",
+        type: "text",
+        maxlength: "50",
+        autocomplete: "off",
+        placeholder: "Ví dụ: Tiền mặt",
+        value: wallet?.name ?? (first ? "Tiền mặt" : ""),
+        "data-autofocus": ""
+    });
+
+    const balanceInput = h("input", {
+        id: "w-balance",
+        class: "num",
+        type: "text",
+        inputmode: "numeric",
+        autocomplete: "off",
+        placeholder: "0"
+    });
+    bindMoneyInput(balanceInput);
+    setMoney(balanceInput, wallet?.initialBalance ?? 0);
+
+    const error = errorBox();
+    let busy = false;
+
+    const suggestions = wallet
+        ? null
+        : h(
+            "div",
+            { class: "chips", role: "group", "aria-label": "Gợi ý tên ví" },
+            ["Tiền mặt", "Ngân hàng", "Ví MoMo", "Tiết kiệm"].map(name =>
+                h("button", {
+                    class: "chip",
+                    type: "button",
+                    onclick: () => {
+                        nameInput.value = name;
+                        nameInput.focus();
+                    }
+                }, name)
+            )
+        );
+
+    const actions = h("div", { class: "actions" }, h("button", { class: "btn", type: "submit" }, wallet ? "Lưu thay đổi" : "Tạo ví"));
+
+    if (wallet) {
+        actions.append(
+            h("button", { class: "btn btn-danger btn-icon", type: "button", onclick: removeCurrent }, icon("trash", 18), "Xóa ví")
+        );
+    }
+
+    const root = h(
+        "form",
+        {
+            class: "wallet-form",
+            novalidate: true,
+            onsubmit: async event => {
+                event.preventDefault();
+
+                if (busy) return;
+
+                busy = true;
+                error.show("");
+
+                try {
+                    if (wallet) await updateWallet(wallet.id, { name: nameInput.value, initialBalance: getMoney(balanceInput) });
+                    else await addWallet(nameInput.value, getMoney(balanceInput));
+                } catch (err) {
+                    error.show(err.message);
+                    busy = false;
+                    return;
+                }
+
+                busy = false;
+                sheet.close();
+                await refresh();
+                toast(wallet ? "Đã cập nhật ví" : "Đã tạo ví");
+            }
+        },
+        first
+            ? h("p", { class: "muted" }, "Ví là nơi bạn giữ tiền: tiền mặt, tài khoản ngân hàng, ví điện tử. Bạn có thể thêm ví khác bất cứ lúc nào.")
+            : null,
+        field("Tên ví", nameInput, { id: "w-name" }),
+        suggestions,
+        field(
+            wallet ? "Số dư ban đầu" : "Số dư hiện có",
+            h("div", { class: "amount-wrap amount-wrap-sm" }, balanceInput, h("span", { class: "amount-suffix" }, "₫")),
+            {
+                id: "w-balance",
+                hint: wallet
+                    ? "Số dư hiện tại = số dư ban đầu + các giao dịch. Đổi số này sẽ làm đổi số dư hiện tại."
+                    : "Số tiền đang có trong ví lúc này."
+            }
+        ),
+        error.el,
+        actions
+    );
+
+    async function removeCurrent() {
+        const ok = await confirmDialog({
+            title: `Xóa ví “${wallet.name}”?`,
+            message: "Chỉ xóa được ví chưa có giao dịch nào.",
+            confirmText: "Xóa ví",
+            danger: true
+        });
+
+        if (!ok) return;
+
+        try {
+            await removeWallet(wallet.id);
+        } catch (err) {
+            error.show(err.message);
+            return;
+        }
+
+        sheet.close();
+        await refresh();
+        toast("Đã xóa ví");
+    }
+
+    const sheet = openSheet({
+        title: first ? "Tạo ví đầu tiên" : wallet ? "Sửa ví" : "Thêm ví",
+        body: root,
+        dismissible: !first
+    });
+
+    return sheet;
+}
+
+/* ---------- Form ngân sách ---------- */
+
+export async function openBudgetForm({ month, category = null }) {
+    const budgets = await getBudgets(month);
+    const existing = category ? budgets.find(b => b.category === category) : null;
+    const taken = budgets.map(b => b.category);
+
+    if (!existing && CATEGORIES.expense.every(c => taken.includes(c.id))) {
+        toast("Mọi danh mục đã có ngân sách trong tháng này");
+        return;
+    }
+
+    let selected = existing?.category ?? CATEGORIES.expense.find(c => !taken.includes(c.id)).id;
+    let busy = false;
+
+    const limitInput = h("input", {
+        id: "b-limit",
+        class: "amount-input num",
+        type: "text",
+        inputmode: "numeric",
+        autocomplete: "off",
+        placeholder: "0",
+        "aria-label": "Hạn mức (đồng)",
+        "data-autofocus": ""
+    });
+    bindMoneyInput(limitInput);
+    setMoney(limitInput, existing?.limit ?? 0);
+
+    const grid = categoryGrid({
+        list: CATEGORIES.expense,
+        selected,
+        takenIds: existing ? CATEGORIES.expense.filter(c => c.id !== existing.category).map(c => c.id) : taken,
+        onSelect: id => { selected = id; }
+    });
+
+    const error = errorBox();
+    const actions = h("div", { class: "actions" }, h("button", { class: "btn", type: "submit" }, "Lưu ngân sách"));
+
+    if (existing) {
+        actions.append(
+            h("button", { class: "btn btn-danger btn-icon", type: "button", onclick: removeCurrent }, icon("trash", 18), "Xóa")
+        );
+    }
+
+    const root = h(
+        "form",
+        {
+            class: "budget-form",
+            novalidate: true,
+            onsubmit: async event => {
+                event.preventDefault();
+
+                if (busy) return;
+
+                busy = true;
+                error.show("");
+
+                try {
+                    await setBudget(month, selected, getMoney(limitInput));
+                } catch (err) {
+                    error.show(err.message);
+                    busy = false;
+                    return;
+                }
+
+                busy = false;
+                sheet.close();
+                await refresh();
+                toast("Đã lưu ngân sách");
+            }
+        },
+        h("div", { class: "field" }, h("span", { class: "label" }, "Danh mục"), grid.el),
+        h(
+            "div",
+            { class: "field" },
+            h("label", { for: "b-limit" }, "Hạn mức chi trong tháng"),
+            h(
+                "div",
+                { class: "amount-block" },
+                h("div", { class: "amount-wrap" }, limitInput, h("span", { class: "amount-suffix" }, "₫")),
+                denominationChips(limitInput)
+            )
+        ),
+        error.el,
+        actions
+    );
+
+    async function removeCurrent() {
+        await removeBudget(month, existing.category);
+        sheet.close();
+        await refresh();
+        toast("Đã xóa ngân sách");
+    }
+
+    const sheet = openSheet({
+        title: existing ? "Sửa ngân sách" : "Đặt ngân sách",
+        body: root
+    });
+}

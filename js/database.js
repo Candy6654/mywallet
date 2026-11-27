@@ -1,0 +1,173 @@
+export const DB_NAME = "MyWalletDB";
+export const DB_VERSION = 1;
+
+export const STORES = {
+    WALLETS: "wallets",
+    TRANSACTIONS: "transactions",
+    BUDGETS: "budgets"
+};
+
+// Lưu Promise (không lưu instance) để nhiều nơi gọi cùng lúc vẫn chỉ mở DB một lần.
+let dbPromise = null;
+
+export function openDatabase() {
+    if (dbPromise) return dbPromise;
+
+    dbPromise = new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+        request.onupgradeneeded = event => {
+            const db = request.result;
+
+            // Mỗi lần nâng DB_VERSION, thêm một khối "if (event.oldVersion < N)" mới
+            // để người dùng cũ được nâng cấp mà không mất dữ liệu.
+            if (event.oldVersion < 1) {
+                db.createObjectStore(STORES.WALLETS, { keyPath: "id" });
+
+                const transactions = db.createObjectStore(STORES.TRANSACTIONS, {
+                    keyPath: "id"
+                });
+                transactions.createIndex("date", "date");
+                transactions.createIndex("month", "month");
+                transactions.createIndex("walletId", "walletId");
+                transactions.createIndex("toWalletId", "toWalletId");
+                transactions.createIndex("type", "type");
+
+                const budgets = db.createObjectStore(STORES.BUDGETS, {
+                    keyPath: "id"
+                });
+                budgets.createIndex("month", "month");
+            }
+        };
+
+        request.onsuccess = () => {
+            const db = request.result;
+
+            db.onversionchange = () => {
+                db.close();
+                dbPromise = null;
+            };
+
+            resolve(db);
+        };
+
+        request.onerror = () => {
+            dbPromise = null;
+            reject(request.error);
+        };
+
+        // Chỉ là cảnh báo tạm thời (tab khác đang giữ kết nối cũ).
+        // Khi tab kia đóng, onsuccess vẫn được gọi, nên KHÔNG reject ở đây.
+        request.onblocked = () => {
+            console.warn("Cơ sở dữ liệu đang bị chặn bởi một tab khác. Hãy đóng các tab MyWallet khác.");
+        };
+    });
+
+    return dbPromise;
+}
+
+/**
+ * Chạy một transaction. `work(tx)` thực hiện các thao tác và có thể trả về một request;
+ * kết quả của request đó được trả về SAU KHI transaction hoàn tất (an toàn cho cả đọc lẫn ghi).
+ */
+export async function runTransaction(storeNames, mode, work) {
+    const db = await openDatabase();
+
+    return new Promise((resolve, reject) => {
+        let tx;
+        let request;
+
+        try {
+            tx = db.transaction(storeNames, mode);
+        } catch (error) {
+            dbPromise = null; // kết nối có thể đã bị đóng, lần sau mở lại
+            reject(error);
+            return;
+        }
+
+        tx.oncomplete = () => resolve(request ? request.result : undefined);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error("Giao dịch cơ sở dữ liệu bị hủy."));
+
+        try {
+            request = work(tx);
+        } catch (error) {
+            reject(error);
+
+            try {
+                tx.abort();
+            } catch {
+                // transaction đã kết thúc
+            }
+        }
+    });
+}
+
+export function getAll(storeName) {
+    return runTransaction(storeName, "readonly", tx =>
+        tx.objectStore(storeName).getAll()
+    );
+}
+
+export function getById(storeName, id) {
+    return runTransaction(storeName, "readonly", tx =>
+        tx.objectStore(storeName).get(id)
+    );
+}
+
+// Truy vấn theo index, ví dụ: getAllByIndex("transactions", "month", IDBKeyRange.only("2026-11"))
+export function getAllByIndex(storeName, indexName, query) {
+    return runTransaction(storeName, "readonly", tx =>
+        tx.objectStore(storeName).index(indexName).getAll(query)
+    );
+}
+
+export function countByIndex(storeName, indexName, query) {
+    return runTransaction(storeName, "readonly", tx =>
+        tx.objectStore(storeName).index(indexName).count(query)
+    );
+}
+
+export async function saveItem(storeName, item) {
+    await runTransaction(storeName, "readwrite", tx =>
+        tx.objectStore(storeName).put(item)
+    );
+
+    return item;
+}
+
+export async function deleteItem(storeName, id) {
+    await runTransaction(storeName, "readwrite", tx =>
+        tx.objectStore(storeName).delete(id)
+    );
+
+    return true;
+}
+
+export async function clearStore(storeName) {
+    await runTransaction(storeName, "readwrite", tx =>
+        tx.objectStore(storeName).clear()
+    );
+
+    return true;
+}
+
+// Thay toàn bộ dữ liệu trong MỘT transaction: hoặc thành công hết, hoặc giữ nguyên dữ liệu cũ.
+// data = { wallets: [...], transactions: [...], budgets: [...] }
+export async function replaceStores(data) {
+    const names = Object.values(STORES);
+
+    await runTransaction(names, "readwrite", tx => {
+        for (const name of names) {
+            const store = tx.objectStore(name);
+
+            store.clear();
+
+            for (const item of data[name] ?? []) {
+                store.put(item);
+            }
+        }
+    });
+
+    return true;
+}
