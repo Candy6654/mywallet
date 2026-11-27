@@ -132,6 +132,43 @@ h1, h2, h3, p { margin: 0; }
 
 .loading { padding: 48px 16px; text-align: center; color: var(--muted); }
 
+/* ---------- Mobile header (chỉ điện thoại) ---------- */
+
+.mobile-header {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .mobile-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px;
+        background: color-mix(in srgb, var(--surface) 94%, transparent);
+        border-bottom: 1px solid var(--line);
+        -webkit-backdrop-filter: saturate(1.4) blur(12px);
+        backdrop-filter: saturate(1.4) blur(12px);
+        position: sticky;
+        top: 0;
+        z-index: 15;
+    }
+
+    .mobile-header-logo {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        object-fit: cover;
+        flex-shrink: 0;
+    }
+
+    .mobile-header-title {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+    }
+}
+
 /* ---------- Khung trang ---------- */
 
 .shell { min-height: 100dvh; }
