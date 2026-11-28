@@ -1042,14 +1042,14 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 .cal-weekdays {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    background: #F3F8F1;
+    background: #D4E6D1;
     border-bottom: 1px solid #E2ECE0;
 }
 .cal-wday {
     text-align: center;
     font-size: 11px;
     font-weight: 600;
-    color: #607466;
+    color: #163020;
     padding: 10px 4px;
     letter-spacing: 0.02em;
 }
@@ -1057,7 +1057,7 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: 1px;
-    background-color: #E2ECE0;
+    background-color: #C8D9C5;
 }
 .cal-cell {
     display: flex;
@@ -1075,14 +1075,14 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
     cursor: pointer;
     transition: background-color 0.15s ease;
 }
-.cal-cell:hover { background: #F3F8F1; }
+.cal-cell:hover { background: #E3EFE1; }
 .cal-out-month {
-    background: #F3F8F1;
-    color: #94A3B8;
+    background: #E6EEE5;
+    color: #6E8576;
     cursor: default;
     pointer-events: none;
 }
-.cal-out-month .cal-day-num { color: #94A3B8; font-weight: 500; }
+.cal-out-month .cal-day-num { color: #6E8576; font-weight: 500; }
 .cal-day-num {
     display: inline-grid;
     place-items: center;
@@ -1097,10 +1097,10 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 .cal-today { box-shadow: inset 0 0 0 1.5px #183D2A; }
 .cal-today .cal-day-num { background: #C2EC5A; color: #183D2A; font-weight: 700; }
 .cal-active {
-    background: #E6F2E2;
+    background: #CDE3CA;
     box-shadow: inset 0 0 0 1.5px #183D2A;
 }
-.cal-active:hover { background: #E6F2E2; }
+.cal-active:hover { background: #CDE3CA; }
 .cal-day-amount {
     font-size: 11px;
     font-weight: 600;
