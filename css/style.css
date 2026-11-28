@@ -1149,6 +1149,149 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 :root[data-theme="dark"] .cal-today .cal-day-num { background: var(--primary); color: var(--primary-ink); }
 :root[data-theme="dark"] .cal-active { background: var(--primary-soft); color: var(--selected-ink); box-shadow: inset 0 0 0 1.5px var(--primary); }
 
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .cal-month-switcher > .icon-btn {
+        width: 36px;
+        height: 36px;
+        border: 1px solid rgba(232, 243, 229, 0.08);
+        border-radius: 10px;
+        background: rgba(232, 243, 229, 0.08);
+        color: #E8F3E5;
+    }
+    :root:not([data-theme="light"]) .cal-month-switcher > .icon-btn:hover {
+        border-color: rgba(194, 236, 90, 0.55);
+        background: rgba(194, 236, 90, 0.2);
+    }
+    :root:not([data-theme="light"]) .cal-board {
+        padding: 8px;
+        overflow: visible;
+        border-color: rgba(232, 243, 229, 0.08);
+        border-radius: 14px;
+        background: #0F2419;
+    }
+    :root:not([data-theme="light"]) .cal-weekdays {
+        margin-bottom: 6px;
+        padding: 4px 0;
+        border: 0;
+        border-radius: 8px;
+        background: rgba(232, 243, 229, 0.05);
+    }
+    :root:not([data-theme="light"]) .cal-wday {
+        color: #9FB8A9;
+        font-weight: 650;
+    }
+    :root:not([data-theme="light"]) .cal-grid {
+        gap: 6px;
+        background: transparent;
+    }
+    :root:not([data-theme="light"]) .cal-cell {
+        border: 1px solid rgba(232, 243, 229, 0.08);
+        border-radius: 10px;
+        background: #1A3828;
+        color: #E8F3E5;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    :root:not([data-theme="light"]) .cal-cell:not(.cal-out-month):hover {
+        border-color: rgba(194, 236, 90, 0.7);
+        background: rgba(194, 236, 90, 0.2);
+    }
+    :root:not([data-theme="light"]) .cal-out-month {
+        border-color: transparent;
+        background: transparent;
+        opacity: 0.32;
+    }
+    :root:not([data-theme="light"]) .cal-out-month .cal-day-num { color: #E8F3E5; }
+    :root:not([data-theme="light"]) .cal-today:not(.cal-active) {
+        border: 1.5px solid #C2EC5A;
+        box-shadow: none;
+    }
+    :root:not([data-theme="light"]) .cal-today:not(.cal-active) .cal-day-num {
+        background: transparent;
+        color: #E8F3E5;
+    }
+    :root:not([data-theme="light"]) .cal-active,
+    :root:not([data-theme="light"]) .cal-active:hover {
+        border-color: #C2EC5A;
+        background: #C2EC5A;
+        color: #0F2419;
+        box-shadow: none;
+    }
+    :root:not([data-theme="light"]) .cal-active .cal-day-num {
+        background: transparent;
+        color: #0F2419;
+        font-weight: 700;
+    }
+    :root:not([data-theme="light"]) .cal-day-amount { color: #FF7B72; }
+    :root:not([data-theme="light"]) .cal-active .cal-day-amount { color: #991B1B; }
+    :root:not([data-theme="light"]) .cal-detail .amt-income { color: #86EFAC; }
+    :root:not([data-theme="light"]) .cal-detail .amt-expense,
+    :root:not([data-theme="light"]) .cal-day-total { color: #FF7B72; }
+}
+
+:root[data-theme="dark"] .cal-month-switcher > .icon-btn {
+    width: 36px;
+    height: 36px;
+    border: 1px solid rgba(232, 243, 229, 0.08);
+    border-radius: 10px;
+    background: rgba(232, 243, 229, 0.08);
+    color: #E8F3E5;
+}
+:root[data-theme="dark"] .cal-month-switcher > .icon-btn:hover {
+    border-color: rgba(194, 236, 90, 0.55);
+    background: rgba(194, 236, 90, 0.2);
+}
+:root[data-theme="dark"] .cal-board {
+    padding: 8px;
+    overflow: visible;
+    border-color: rgba(232, 243, 229, 0.08);
+    border-radius: 14px;
+    background: #0F2419;
+}
+:root[data-theme="dark"] .cal-weekdays {
+    margin-bottom: 6px;
+    padding: 4px 0;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(232, 243, 229, 0.05);
+}
+:root[data-theme="dark"] .cal-wday { color: #9FB8A9; font-weight: 650; }
+:root[data-theme="dark"] .cal-grid { gap: 6px; background: transparent; }
+:root[data-theme="dark"] .cal-cell {
+    border: 1px solid rgba(232, 243, 229, 0.08);
+    border-radius: 10px;
+    background: #1A3828;
+    color: #E8F3E5;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+:root[data-theme="dark"] .cal-cell:not(.cal-out-month):hover {
+    border-color: rgba(194, 236, 90, 0.7);
+    background: rgba(194, 236, 90, 0.2);
+}
+:root[data-theme="dark"] .cal-out-month {
+    border-color: transparent;
+    background: transparent;
+    opacity: 0.32;
+}
+:root[data-theme="dark"] .cal-out-month .cal-day-num { color: #E8F3E5; }
+:root[data-theme="dark"] .cal-today:not(.cal-active) {
+    border: 1.5px solid #C2EC5A;
+    box-shadow: none;
+}
+:root[data-theme="dark"] .cal-today:not(.cal-active) .cal-day-num { background: transparent; color: #E8F3E5; }
+:root[data-theme="dark"] .cal-active,
+:root[data-theme="dark"] .cal-active:hover {
+    border-color: #C2EC5A;
+    background: #C2EC5A;
+    color: #0F2419;
+    box-shadow: none;
+}
+:root[data-theme="dark"] .cal-active .cal-day-num { background: transparent; color: #0F2419; font-weight: 700; }
+:root[data-theme="dark"] .cal-day-amount { color: #FF7B72; }
+:root[data-theme="dark"] .cal-active .cal-day-amount { color: #991B1B; }
+:root[data-theme="dark"] .cal-detail .amt-income { color: #86EFAC; }
+:root[data-theme="dark"] .cal-detail .amt-expense,
+:root[data-theme="dark"] .cal-day-total { color: #FF7B72; }
+
 /* ================================================================
    YEARLY REPORT
    ================================================================ */

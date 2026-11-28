@@ -17,7 +17,7 @@ function calendarMonthSwitcher() {
 
     return h(
         "div",
-        { class: "month-switcher" },
+        { class: "month-switcher cal-month-switcher" },
         h("button", { class: "icon-btn", type: "button", "aria-label": t("prev_month"), onclick: () => go(-1) }, icon("chevronLeft")),
         h("button", {
             class: "month-label",
