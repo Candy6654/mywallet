@@ -17,6 +17,7 @@ import { walletVisual } from "./wallet-visual.js";
 
 // Tiền mệnh giá theo màu thật của tờ polymer Việt Nam, bấm để cộng nhanh vào số tiền
 const DENOMINATIONS = [
+    { value: 5000, color: "#408A56" },
     { value: 10000, color: "#9A8434" },
     { value: 20000, color: "#3B6EA8" },
     { value: 50000, color: "#C65A8C" },
@@ -341,7 +342,8 @@ export async function openTransactionForm(existing = null, { initialType = "expe
 
     const sheet = openSheet({
         title: existing ? "Sửa giao dịch" : "Thêm giao dịch",
-        body: root
+        body: root,
+        className: "sheet-transaction"
     });
 
     setType(form.type);
