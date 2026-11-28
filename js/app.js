@@ -19,7 +19,7 @@ function getViews() {
         calendar: { label: t("nav.calendar"),       icon: "calendar", render: renderCalendar },
         stats:    { label: t("nav.stats"),           icon: "chart",    render: renderStats },
         budgets:  { label: t("nav.budgets"),         icon: "target",   render: renderBudgets },
-        more:     { label: t("nav.settings"),        icon: "sliders",  render: renderMore }
+        more:     { label: t("nav.settings"),        icon: "settings", render: renderMore }
     };
 }
 
