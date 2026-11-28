@@ -58,32 +58,42 @@ function trendChart(rows, { cols = 6 } = {}) {
     return h(
         "div",
         { class: `trend${extraClass}`, role: "img", "aria-label": cols === 12 ? t("stats.monthly_compare") : t("stats.trend_title") },
-        rows.map(row =>
-            h("div",
+        rows.map(row => {
+            const monthLabel = formatMonthLabel(row.month);
+            const incomeTitle = `${monthLabel} — ${t("home.income")}: ${money(row.income)}`;
+            const expenseTitle = `${monthLabel} — ${t("home.expense")}: ${money(row.expense)}`;
+
+            return h("div",
                 {
                     class: "trend-col" + (row.month === state.month ? " is-current" : ""),
-                    title: `${formatMonthLabel(row.month)}: ${t("home.income")} ${money(row.income)}, ${t("home.expense")} ${money(row.expense)}`
+                    title: `${incomeTitle}; ${expenseTitle}`
                 },
                 h("div", { class: "bars" },
                     h("span", {
                         class: `bar bar-income${peak > 0 && row.income === peak ? " bar-highlight" : ""}`,
-                        style: { height: barHeight(row.income) }
+                        style: { height: barHeight(row.income) },
+                        title: incomeTitle,
+                        "aria-label": incomeTitle
                     }),
                     h("span", {
                         class: `bar bar-expense${peak > 0 && row.expense === peak ? " bar-highlight" : ""}`,
-                        style: { height: barHeight(row.expense) }
+                        style: { height: barHeight(row.expense) },
+                        title: expenseTitle,
+                        "aria-label": expenseTitle
                     }),
                     row === peakRow && peakType === "income"
-                        ? h("span", { class: "bar-value is-income" }, formatCompact(row.income))
+                        ? h("span", { class: "bar-value is-income", title: incomeTitle }, formatCompact(row.income))
                         : null,
                     row === peakRow && peakType === "expense"
-                        ? h("span", { class: "bar-value is-expense" }, formatCompact(row.expense))
+                        ? h("span", { class: "bar-value is-expense", title: expenseTitle }, formatCompact(row.expense))
                         : null
                 ),
                 h("span", { class: "trend-label" }, t("stats.month_prefix") + Number(row.month.slice(5))),
-                h("span", { class: "trend-value num" }, formatCompact(row.expense))
-            )
-        )
+                cols === 12
+                    ? h("span", { class: "trend-value num", title: expenseTitle }, formatCompact(row.expense))
+                    : null
+            );
+        })
     );
 }
 
@@ -165,14 +175,33 @@ async function renderMonthlyView() {
     const average = Math.round(summary.expense / daysCounted);
     const topDay = summary.byDay.reduce((best, day) => (day.expense > (best?.expense ?? 0) ? day : best), null);
 
-    const overview = h("section", { class: "panel" },
+    const netText = summary.net > 0 ? `+${formatCompact(summary.net)}` : formatCompact(summary.net);
+    const overview = h("section", { class: "panel stats-overview" },
         monthSwitcher(),
         h("div", { class: "flow" },
-            h("div", { class: "flow-item" }, h("span", { class: "flow-label" }, t("home.income")), h("span", { class: "flow-value amt-income num" }, money(summary.income))),
-            h("div", { class: "flow-item" }, h("span", { class: "flow-label" }, t("home.expense")), h("span", { class: "flow-value amt-out num" }, money(summary.expense)))
+            h("div", { class: "flow-item" },
+                h("span", { class: "flow-label" }, t("home.income")),
+                h("span", {
+                    class: "flow-value amt-income num",
+                    title: money(summary.income),
+                    "aria-label": `${t("home.income")}: ${money(summary.income)}`
+                }, formatCompact(summary.income))
+            ),
+            h("div", { class: "flow-item" },
+                h("span", { class: "flow-label" }, t("home.expense")),
+                h("span", {
+                    class: "flow-value amt-out num",
+                    title: money(summary.expense),
+                    "aria-label": `${t("home.expense")}: ${money(summary.expense)}`
+                }, formatCompact(summary.expense))
+            )
         ),
-        h("p", { class: "net" }, t("stats.remaining"),
-            h("strong", { class: `num ${summary.net >= 0 ? "amt-income" : "amt-out"}` }, money(summary.net, { sign: true }))
+        h("p", { class: "net stats-net" }, t("stats.remaining"),
+            h("strong", {
+                class: `num ${summary.net >= 0 ? "amt-income" : "amt-out"}`,
+                title: money(summary.net, { sign: true }),
+                "aria-label": money(summary.net, { sign: true })
+            }, netText)
         )
     );
 
@@ -197,14 +226,22 @@ async function renderMonthlyView() {
 
     const insightPanel = summary.expense > 0
         ? h("section", { class: "panel insights" },
-            h("div", {},
+            h("div", { class: "insight-card" },
                 h("p", { class: "hint" }, t("stats.daily_avg")),
-                h("p", { class: "insight-value num" }, money(average))
+                h("p", {
+                    class: "insight-value num",
+                    title: money(average),
+                    "aria-label": `${t("stats.daily_avg")}: ${money(average)}`
+                }, formatCompact(average))
             ),
             topDay
-                ? h("div", {},
+                ? h("div", { class: "insight-card" },
                     h("p", { class: "hint" }, t("stats.top_day", `${topDay.date.slice(8)}/${topDay.date.slice(5, 7)}`)),
-                    h("p", { class: "insight-value num" }, money(topDay.expense))
+                    h("p", {
+                        class: "insight-value num",
+                        title: money(topDay.expense),
+                        "aria-label": `${t("stats.top_day", `${topDay.date.slice(8)}/${topDay.date.slice(5, 7)}`)}: ${money(topDay.expense)}`
+                    }, formatCompact(topDay.expense))
                 )
                 : null
         )
