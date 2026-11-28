@@ -49,6 +49,20 @@ const VI = {
     "home.first_tx": "Ghi khoản chi đầu tiên để bắt đầu theo dõi tiền của bạn.",
     "home.add_tx": "Thêm giao dịch",
 
+    // Thẻ tổng quan
+    "dash.summary": "Sơ lược",
+    "dash.accounts": "Các tài khoản",
+    "dash.expenses_7d": "Các chi phí - 7 ngày qua",
+    "dash.balance": "Số dư",
+    "dash.income": "Thu nhập",
+    "dash.expense": "Chi phí",
+    "dash.total": "Tổng cộng",
+    "dash.last_used": "Lần sử dụng cuối: {0}",
+    "dash.never_used": "Chưa sử dụng",
+    "dash.owned": "Tổng số tiền đang sở hữu",
+    "dash.credit": "Thẻ tín dụng",
+    "dash.gauge": "Thu nhập {0}, chi phí {1}",
+
     // Giao dịch
     "tx.all": "Tất cả",
     "tx.expense": "Chi tiêu",
@@ -259,6 +273,20 @@ const EN = {
     "home.no_tx_yet": "No transactions yet",
     "home.first_tx": "Record your first expense to start tracking your money.",
     "home.add_tx": "Add Transaction",
+
+    "dash.summary": "Summary",
+    "dash.accounts": "Accounts",
+    "dash.expenses_7d": "Expenses - Last 7 Days",
+    "dash.balance": "Balance",
+    "dash.income": "Income",
+    "dash.expense": "Expenses",
+    "dash.total": "Total",
+    "dash.last_used": "Last used: {0}",
+    "dash.never_used": "Not used yet",
+    "dash.owned": "Total money owned",
+    "dash.credit": "Credit cards",
+    "dash.gauge": "Income {0}, expenses {1}",
+    "dash.month_names": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
 
     "tx.all": "All",
     "tx.expense": "Expense",

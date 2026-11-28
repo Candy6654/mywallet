@@ -1035,3 +1035,260 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
     .year-kpi { grid-template-columns:1fr 1fr; }
     .year-kpi-card:last-child { grid-column:span 2; }
 }
+
+/* ================================================================
+   TỔNG QUAN — thẻ dashboard
+   Nền trắng cố định để số liệu đọc được cả khi giao diện tối.
+   ================================================================ */
+.page.page-dash { max-width: 640px; }
+
+.dash-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    align-items: stretch;
+}
+
+.dash-card {
+    display: grid;
+    align-content: start;
+    gap: 14px;
+    min-width: 0;
+    padding: 16px;
+    background: #FFFFFF;
+    color: #0F172A;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+}
+
+.dash-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.dash-card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: #0F172A;
+}
+
+.dash-card-title .icon { color: #165366; flex: none; }
+
+.dash-eye {
+    width: 32px;
+    height: 32px;
+    color: #475569;
+}
+.dash-eye:hover { background: #F1F5F9; }
+
+.dash-pos { color: #15803D; }
+.dash-neg { color: #DC2626; }
+.dash-muted, .dash-zero { color: #64748B; }
+
+.dash-compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    min-width: 0;
+}
+
+.dash-compare-col { min-width: 0; container-type: inline-size; }
+
+@container (max-width: 220px) {
+    .dash-gauge-row { flex-direction: column; align-items: flex-start; }
+    .dash-metrics { width: 100%; }
+}
+.dash-compare-col + .dash-compare-col {
+    padding-left: 12px;
+    border-left: 1px solid #E2E8F0;
+}
+
+.dash-month {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.dash-gauge-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.dash-gauge {
+    width: 78px;
+    height: 46px;
+    flex: none;
+    display: block;
+}
+
+.dash-metrics {
+    display: grid;
+    gap: 5px;
+    flex: 1;
+    min-width: 0;
+}
+
+.dash-metric {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.dash-metric-label {
+    font-size: 11px;
+    color: #64748B;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dash-metric-value {
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.dash-accounts { display: grid; }
+
+.dash-account {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 0;
+    border: 0;
+    border-bottom: 1px solid #E2E8F0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+}
+
+.dash-account-main { display: grid; gap: 2px; min-width: 0; }
+.dash-account-name {
+    font-size: 14px;
+    font-weight: 650;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.dash-account-sub { font-size: 12px; color: #64748B; }
+.dash-account-bal {
+    flex: none;
+    font-size: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-card .dash-add {
+    justify-self: start;
+    min-height: 40px;
+    margin-top: 10px;
+    padding: 0 12px;
+    color: #165366;
+    border-color: #E2E8F0;
+}
+
+.dash-bars {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    align-items: end;
+}
+
+.dash-bar-col {
+    display: grid;
+    grid-template-rows: 16px 108px auto;
+    justify-items: center;
+    align-items: end;
+    gap: 4px;
+    min-width: 0;
+}
+
+.dash-bar-val, .dash-bar-date {
+    font-size: 10px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.dash-bar-date { color: #64748B; font-weight: 600; }
+
+.dash-bar-track {
+    width: 100%;
+    height: 108px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.dash-bar {
+    width: min(26px, 72%);
+    height: 0;
+    background: #DC2626;
+    border-radius: 6px 6px 0 0;
+}
+
+.dash-balance-body { display: grid; gap: 12px; }
+
+.dash-figures {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+.dash-figures.is-single { grid-template-columns: 1fr; }
+
+.dash-figure { display: grid; gap: 2px; min-width: 0; }
+.dash-figure-label { font-size: 12px; color: #64748B; }
+.dash-figure-value {
+    font-size: clamp(18px, 2.4vw, 22px);
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.dash-area {
+    display: block;
+    width: 100%;
+    height: 112px;
+}
+
+.dash-axis {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 2px;
+    margin-top: -6px;
+}
+
+.dash-axis span {
+    font-size: 10px;
+    color: #64748B;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 380px) {
+    .dash-gauge { width: 64px; height: 38px; }
+    .dash-metric-label, .dash-metric-value { font-size: 10px; }
+    .dash-compare-col + .dash-compare-col { padding-left: 8px; }
+    .dash-bar-val { font-size: 9px; }
+}
+
+@media (min-width: 900px) {
+    .page.page-dash { max-width: 1080px; }
+    .dash-grid { grid-template-columns: 1fr 1fr; gap: 14px; }
+}

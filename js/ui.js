@@ -1,5 +1,5 @@
 import { formatVND, todayISO, toDateString } from "./utils.js";
-import { t, tRaw } from "./i18n.js";
+import { t, tRaw, getLanguage } from "./i18n.js";
 
 /* ====================== Lưu tùy chọn giao diện ====================== */
 
@@ -100,6 +100,8 @@ const ICONS = {
     wallet:       ["M3 7a2 2 0 0 1 2-2h13v4", "M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-1z", "M16 14h2"],
     check:        ["M20 6L9 17l-5-5"],
     calendar:     ["M19 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z", "M16 2v4M8 2v4M3 10h18"],
+    bars:         ["M4 20V10M10 20V4M16 20v-7M22 20H2"],
+    trend:        ["M3 17l6-6 4 4 8-8", "M14 7h7v7"],
 
     // ---- Icon danh mục (Lucide-style, nét mảnh) ----
     catFood:        ["M18 8h1a4 4 0 0 1 0 8h-1", "M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z", "M6 1v3", "M10 1v3", "M14 1v3"],
@@ -189,6 +191,25 @@ export function formatCompact(value) {
     if (abs >= 1e3) return `${sign}${fmt(abs / 1e3)}k`;
 
     return `${sign}${abs}`;
+}
+
+// Rút gọn cho thẻ tổng quan: 420000 → "420k", 1440000 → "1,44M", 0 → "0".
+const dashNumber = {
+    vi: new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 0, maximumFractionDigits: 2 }),
+    en: new Intl.NumberFormat("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+};
+
+export function formatDashAmount(value) {
+    const rounded = Math.round(Number(value) || 0);
+    const sign = rounded < 0 ? "\u2212" : "";
+    const abs = Math.abs(rounded);
+    const formatter = dashNumber[getLanguage()] ?? dashNumber.vi;
+
+    if (abs === 0) return "0";
+    if (abs >= 1_000_000) return `${sign}${formatter.format(abs / 1_000_000)}M`;
+    if (abs >= 1_000) return `${sign}${formatter.format(abs / 1_000)}k`;
+
+    return `${sign}${formatter.format(abs)}`;
 }
 
 export function money(value, { sign = false } = {}) {
