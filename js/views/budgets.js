@@ -87,7 +87,7 @@ export async function renderBudgets() {
             "div",
             { class: "panel" },
             emptyState({
-                emoji: "🎯",
+                iconName: "target",
                 title: "Chưa đặt ngân sách cho tháng này",
                 text: "Đặt hạn mức cho từng danh mục để biết khi nào chi tiêu sắp vượt.",
                 actionLabel: "Đặt ngân sách đầu tiên",

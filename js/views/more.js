@@ -4,11 +4,17 @@ import { getWallets, getAllBalances } from "../wallets.js";
 import { downloadBackup, readBackupFile, validateBackup, importData } from "../backup.js";
 import { pageHeader, sectionHead } from "./components.js";
 import { openWalletForm } from "./forms.js";
+import { setLanguage, getLanguage } from "../i18n.js";
 
 const THEMES = [
     ["auto", "Theo thiết bị"],
     ["light", "Sáng"],
     ["dark", "Tối"]
+];
+
+const LANGS = [
+    ["vi", "Tiếng Việt"],
+    ["en", "English"]
 ];
 
 async function restoreFromFile(file) {
@@ -45,7 +51,9 @@ function formatBackupDate(iso) {
 export async function renderMore() {
     const [wallets, balances] = await Promise.all([getWallets(), getAllBalances()]);
     const currentTheme = prefs.get("theme", "auto");
+    const currentLang = getLanguage();
 
+    // ---- Ví ----
     const walletPanel = h(
         "section",
         { class: "panel" },
@@ -67,6 +75,7 @@ export async function renderMore() {
         h("button", { class: "btn btn-ghost btn-icon", type: "button", onclick: () => openWalletForm() }, icon("plus", 18), "Thêm ví")
     );
 
+    // ---- Sao lưu ----
     const fileInput = h("input", {
         class: "sr-only",
         type: "file",
@@ -109,6 +118,7 @@ export async function renderMore() {
         fileInput
     );
 
+    // ---- Giao diện ----
     const themeButtons = THEMES.map(([value, label]) =>
         h("button", {
             class: "seg-btn",
@@ -129,6 +139,33 @@ export async function renderMore() {
         h("div", { class: "segmented", role: "group", "aria-label": "Chọn giao diện" }, themeButtons)
     );
 
+    // ---- Ngôn ngữ ----
+    const langButtons = LANGS.map(([value, label]) =>
+        h("button", {
+            class: "seg-btn",
+            type: "button",
+            "aria-pressed": String(currentLang === value),
+            onclick: () => {
+                setLanguage(value);
+                prefs.set("lang", value);
+                langButtons.forEach((b, i) => b.setAttribute("aria-pressed", String(LANGS[i][0] === value)));
+                // Rebuild toàn bộ UI để áp dụng ngôn ngữ mới
+                import("../app.js").then(m => {
+                    if (typeof m.rebuildUI === "function") m.rebuildUI();
+                    else refresh();
+                }).catch(() => refresh());
+            }
+        }, label)
+    );
+
+    const langPanel = h(
+        "section",
+        { class: "panel" },
+        sectionHead("Ngôn ngữ / Language"),
+        h("div", { class: "segmented", role: "group", "aria-label": "Chọn ngôn ngữ" }, langButtons)
+    );
+
+    // ---- Cài đặt PWA ----
     const installPanel = state.installPrompt
         ? h(
             "section",
@@ -150,8 +187,8 @@ export async function renderMore() {
             "section",
             { class: "panel" },
             sectionHead("Dùng như ứng dụng"),
-            h("p", { class: "muted" }, "Trên iPhone: bấm nút Chia sẻ rồi chọn “Thêm vào Màn hình chính”. Trên Android và máy tính: chọn “Cài đặt ứng dụng” trong menu của trình duyệt.")
+            h("p", { class: "muted" }, "Trên iPhone: bấm nút Chia sẻ rồi chọn "Thêm vào Màn hình chính". Trên Android và máy tính: chọn "Cài đặt ứng dụng" trong menu của trình duyệt.")
         );
 
-    return h("div", { class: "page" }, pageHeader("Ví và cài đặt", { showSettings: false }), walletPanel, backupPanel, appearancePanel, installPanel);
+    return h("div", { class: "page" }, pageHeader("Ví và cài đặt", { showSettings: false }), walletPanel, backupPanel, appearancePanel, langPanel, installPanel);
 }

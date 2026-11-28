@@ -1,4 +1,5 @@
 import { formatVND, todayISO, toDateString } from "./utils.js";
+import { t, tRaw } from "./i18n.js";
 
 /* ====================== Lưu tùy chọn giao diện ====================== */
 
@@ -15,7 +16,7 @@ export const prefs = {
         try {
             localStorage.setItem("mywallet." + key, JSON.stringify(value));
         } catch {
-            // Trình duyệt chặn lưu trữ: bỏ qua, ứng dụng vẫn chạy bình thường
+            // Trình duyệt chặn lưu trữ: bỏ qua
         }
     }
 };
@@ -28,7 +29,6 @@ export function applyTheme(theme) {
 }
 
 /* ====================== Tạo phần tử DOM an toàn ====================== */
-// Mọi chữ do người dùng nhập đều đi qua createTextNode, không bao giờ dùng innerHTML (chống XSS).
 
 const DIRECT_PROPS = new Set(["value", "checked", "disabled", "selected", "hidden"]);
 
@@ -78,62 +78,84 @@ export function svg(tag, attrs = {}, ...children) {
     return node;
 }
 
+/* ====================== Hệ thống icon SVG (Lucide style) ====================== */
+
 const ICONS = {
-    home: ["M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V11z"],
-    list: ["M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"],
-    chart: ["M5 21V11M12 21V4M19 21v-8"],
-    target: ["M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z", "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z"],
-    plus: ["M12 5v14M5 12h14"],
-    sliders: ["M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"],
-    chevronLeft: ["M15 18l-6-6 6-6"],
+    home:         ["M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V11z"],
+    list:         ["M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"],
+    chart:        ["M5 21V11M12 21V4M19 21v-8"],
+    target:       ["M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z", "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z"],
+    plus:         ["M12 5v14M5 12h14"],
+    sliders:      ["M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"],
+    chevronLeft:  ["M15 18l-6-6 6-6"],
     chevronRight: ["M9 18l6-6-6-6"],
-    eye: ["M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z", "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"],
-    eyeOff: ["M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z", "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z", "M3 3l18 18"],
-    download: ["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"],
-    upload: ["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"],
-    search: ["M11 3a8 8 0 1 0 0 16a8 8 0 1 0 0-16z", "M21 21l-4.35-4.35"],
-    x: ["M18 6L6 18M6 6l12 12"],
-    trash: ["M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"],
-    copy: ["M9 9h11v11H9z", "M5 15H4V4h11v1"],
-    wallet: ["M3 7a2 2 0 0 1 2-2h13v4", "M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-1z", "M16 14h2"],
-    check: ["M20 6L9 17l-5-5"]
+    eye:          ["M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z", "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"],
+    eyeOff:       ["M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z", "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z", "M3 3l18 18"],
+    download:     ["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"],
+    upload:       ["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"],
+    search:       ["M11 3a8 8 0 1 0 0 16a8 8 0 1 0 0-16z", "M21 21l-4.35-4.35"],
+    x:            ["M18 6L6 18M6 6l12 12"],
+    trash:        ["M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"],
+    copy:         ["M9 9h11v11H9z", "M5 15H4V4h11v1"],
+    wallet:       ["M3 7a2 2 0 0 1 2-2h13v4", "M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-1z", "M16 14h2"],
+    check:        ["M20 6L9 17l-5-5"],
+    calendar:     ["M19 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z", "M16 2v4M8 2v4M3 10h18"],
+
+    // ---- Icon danh mục (Lucide-style, nét mảnh) ----
+    catFood:        ["M18 8h1a4 4 0 0 1 0 8h-1", "M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z", "M6 1v3", "M10 1v3", "M14 1v3"],
+    catTransport:   ["M19 17h2l.64-2.54c.17-.68.09-1.4-.22-2.03L19.2 8.5A2.98 2.98 0 0 0 16.6 7H7.4a2.98 2.98 0 0 0-2.6 1.5L2.58 12.43c-.31.63-.39 1.35-.22 2.03L3 17h2", "M14 17H10", "M6.5 17a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z", "M17.5 17a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"],
+    catShopping:    ["M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z", "M3 6h18", "M16 10a4 4 0 0 1-8 0"],
+    catBills:       ["M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z", "M13 2v7h7", "M8 13h8", "M8 17h8", "M8 9h2"],
+    catHealth:      ["M19.5 14c1.4-1.4 2.5-3.1 2.5-5.3A5.2 5.2 0 0 0 16.8 3c-1.5 0-2.9.6-4.8 2.2C10.1 3.6 8.7 3 7.2 3A5.2 5.2 0 0 0 2 8.7c0 2.2 1.1 3.9 2.5 5.3L12 21.5z"],
+    catEducation:   ["M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z", "M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"],
+    catEntertain:   ["M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z", "M10 8l6 4-6 4V8z"],
+    catOther:       ["M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z", "M7 7h.01"],
+    catSalary:      ["M20 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z", "M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"],
+    catBonus:       ["M20 12v10H4V12", "M2 7h20v5H2z", "M12 22V7", "M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z", "M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"],
+    catAllowance:   ["M19.5 14c1.4-1.4 2.5-3.1 2.5-5.3A5.2 5.2 0 0 0 16.8 3c-1.5 0-2.9.6-4.8 2.2C10.1 3.6 8.7 3 7.2 3A5.2 5.2 0 0 0 2 8.7c0 2.2 1.1 3.9 2.5 5.3L12 21.5z"],
+    catIncome:      ["M22 12h-4l-3 9L9 3l-3 9H2"],
+    catTransfer:    ["M17 1l4 4-4 4", "M3 11V9a4 4 0 0 1 4-4h14", "M7 23l-4-4 4-4", "M21 13v2a4 4 0 0 1-4 4H3"]
 };
 
 export function icon(name, size = 22) {
+    const paths = ICONS[name];
+
+    if (!paths) return document.createTextNode("");
+
     const node = svg("svg", {
         viewBox: "0 0 24 24",
         width: size,
         height: size,
         fill: "none",
         stroke: "currentColor",
-        "stroke-width": 1.9,
+        "stroke-width": 1.75,
         "stroke-linecap": "round",
         "stroke-linejoin": "round",
         "aria-hidden": "true",
         class: "icon"
     });
 
-    for (const d of ICONS[name]) node.append(svg("path", { d }));
+    for (const d of paths) node.append(svg("path", { d }));
 
     return node;
 }
 
-/* ====================== Danh mục: biểu tượng & màu ====================== */
+/* ====================== Danh mục: icon SVG & màu ====================== */
 
 const CATEGORY_STYLE = {
-    food: { emoji: "🍜", color: "#D9822B" },
-    transport: { emoji: "🛵", color: "#2F7FC1" },
-    shopping: { emoji: "🛍️", color: "#B5527A" },
-    bills: { emoji: "💡", color: "#C9A227" },
-    health: { emoji: "💊", color: "#2E9C7A" },
-    education: { emoji: "📚", color: "#6B5CC2" },
-    entertainment: { emoji: "🎬", color: "#CC4A33" },
-    other_expense: { emoji: "🧾", color: "#7B8794" },
-    salary: { emoji: "💼", color: "#1E8A57" },
-    bonus: { emoji: "🎁", color: "#3C9AC7" },
-    allowance: { emoji: "💝", color: "#B5527A" },
-    other_income: { emoji: "✨", color: "#7B8794" },
-    transfer: { emoji: "🔄", color: "#17566B" }
+    food:            { icon: "catFood",      color: "#D9822B" },
+    transport:       { icon: "catTransport",  color: "#2F7FC1" },
+    shopping:        { icon: "catShopping",   color: "#B5527A" },
+    bills:           { icon: "catBills",      color: "#C9A227" },
+    health:          { icon: "catHealth",     color: "#2E9C7A" },
+    education:       { icon: "catEducation",  color: "#6B5CC2" },
+    entertainment:   { icon: "catEntertain",  color: "#CC4A33" },
+    other_expense:   { icon: "catOther",      color: "#7B8794" },
+    salary:          { icon: "catSalary",     color: "#1E8A57" },
+    bonus:           { icon: "catBonus",      color: "#3C9AC7" },
+    allowance:       { icon: "catAllowance",  color: "#B5527A" },
+    other_income:    { icon: "catIncome",     color: "#7B8794" },
+    transfer:        { icon: "catTransfer",   color: "#17566B" }
 };
 
 export function categoryStyle(id) {
@@ -143,7 +165,9 @@ export function categoryStyle(id) {
 export function bubble(categoryId) {
     const style = categoryStyle(categoryId);
 
-    return h("span", { class: "bubble", style: { "--c": style.color }, "aria-hidden": "true" }, style.emoji);
+    return h("span", { class: "bubble", style: { "--c": style.color }, "aria-hidden": "true" },
+        icon(style.icon, 20)
+    );
 }
 
 /* ====================== Định dạng hiển thị ====================== */
@@ -157,10 +181,10 @@ export function formatNumber(value) {
 // 1.250.000 -> "1,3tr"; 50.000 -> "50k"
 export function formatCompact(value) {
     const abs = Math.abs(value);
-    const sign = value < 0 ? "−" : "";
+    const sign = value < 0 ? "\u2212" : "";
     const fmt = n => String(Math.round(n * 10) / 10).replace(".", ",");
 
-    if (abs >= 1e9) return `${sign}${fmt(abs / 1e9)} tỷ`;
+    if (abs >= 1e9) return `${sign}${fmt(abs / 1e9)} t\u1ef7`;
     if (abs >= 1e6) return `${sign}${fmt(abs / 1e6)}tr`;
     if (abs >= 1e3) return `${sign}${fmt(abs / 1e3)}k`;
 
@@ -170,32 +194,33 @@ export function formatCompact(value) {
 export function money(value, { sign = false } = {}) {
     if (!sign) return formatVND(value);
     if (value > 0) return "+" + formatVND(value);
-    if (value < 0) return "−" + formatVND(Math.abs(value));
+    if (value < 0) return "\u2212" + formatVND(Math.abs(value));
 
     return formatVND(0);
 }
 
 export function maskedMoney(value, hidden, options) {
-    return hidden ? "••••••• ₫" : money(value, options);
+    return hidden ? "\u2022\u2022\u2022\u2022\u2022\u2022\u2022 \u20ab" : money(value, options);
 }
 
 export function formatMonthLabel(month) {
     const [year, m] = month.split("-");
 
-    return `Tháng ${Number(m)}/${year}`;
+    return t("month_label", Number(m), year);
 }
 
-const WEEKDAYS = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
+const WEEKDAYS_FALLBACK = ["Ch\u1ee7 nh\u1eadt", "Th\u1ee9 hai", "Th\u1ee9 ba", "Th\u1ee9 t\u01b0", "Th\u1ee9 n\u0103m", "Th\u1ee9 s\u00e1u", "Th\u1ee9 b\u1ea3y"];
 
 export function formatDayLabel(dateString) {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
 
-    if (dateString === todayISO()) return "Hôm nay";
-    if (dateString === toDateString(yesterday)) return "Hôm qua";
+    if (dateString === todayISO()) return t("today");
+    if (dateString === toDateString(yesterday)) return t("yesterday");
 
     const [y, m, d] = dateString.split("-").map(Number);
-    const weekday = WEEKDAYS[new Date(y, m - 1, d).getDay()];
+    const weekdays = tRaw("weekdays") ?? WEEKDAYS_FALLBACK;
+    const weekday = weekdays[new Date(y, m - 1, d).getDay()];
 
     return `${weekday}, ${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`;
 }
@@ -207,7 +232,6 @@ export function daysSince(isoString) {
 }
 
 /* ====================== Ô nhập tiền ====================== */
-// Hiển thị "50.000" khi gõ; gõ "50k" = 50.000, "2m" hoặc "2t" = 2.000.000 (tiện khi dùng bàn phím máy tính).
 
 const MAX_AMOUNT = 9_999_999_999_999;
 
@@ -331,7 +355,7 @@ export function openSheet({ title, body, dismissible = true, className = "", onC
             { class: "sheet-header" },
             h("h2", { id: titleId, class: "sheet-title" }, title),
             dismissible
-                ? h("button", { class: "icon-btn", type: "button", "aria-label": "Đóng", onclick: () => api.close() }, icon("x"))
+                ? h("button", { class: "icon-btn", type: "button", "aria-label": t("close"), onclick: () => api.close() }, icon("x"))
                 : null
         ),
         h("div", { class: "sheet-body" }, body)
@@ -377,7 +401,7 @@ export function openSheet({ title, body, dismissible = true, className = "", onC
     return api;
 }
 
-export function confirmDialog({ title, message, confirmText = "Đồng ý", cancelText = "Hủy", danger = false }) {
+export function confirmDialog({ title, message, confirmText = t("confirm"), cancelText = t("cancel"), danger = false }) {
     return new Promise(resolve => {
         let answered = false;
 

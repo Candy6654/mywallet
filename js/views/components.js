@@ -47,11 +47,11 @@ export function monthSwitcher() {
     );
 }
 
-export function emptyState({ emoji = "🪙", title, text, actionLabel, onAction }) {
+export function emptyState({ iconName, title, text, actionLabel, onAction }) {
     return h(
         "div",
         { class: "empty" },
-        h("div", { class: "empty-emoji", "aria-hidden": "true" }, emoji),
+        h("div", { class: "empty-icon", "aria-hidden": "true" }, icon(iconName ?? "wallet")),
         h("p", { class: "empty-title" }, title),
         text ? h("p", { class: "muted" }, text) : null,
         actionLabel ? h("button", { class: "btn", type: "button", onclick: onAction }, actionLabel) : null

@@ -79,3 +79,68 @@ export async function getTrend(endMonth, months = 6) {
 
     return [...result.values()];
 }
+
+// ===== BÁO CÁO NĂM =====
+
+export async function getYearlySummary(year) {
+    const startMonth = `${year}-01`;
+    const endMonth = `${year}-12`;
+
+    const list = await getAllByIndex(
+        STORES.TRANSACTIONS,
+        "month",
+        IDBKeyRange.bound(startMonth, endMonth)
+    );
+
+    let totalIncome = 0;
+    let totalExpense = 0;
+    const byMonth = new Map();
+    const byCategory = new Map();
+
+    // Khởi tạo 12 tháng
+    for (let m = 1; m <= 12; m++) {
+        const key = `${year}-${String(m).padStart(2, "0")}`;
+        byMonth.set(key, { month: key, income: 0, expense: 0, net: 0 });
+    }
+
+    for (const t of list) {
+        if (t.type === "transfer") continue;
+
+        const row = byMonth.get(t.month);
+        if (!row) continue;
+
+        if (t.type === "income") {
+            totalIncome += t.amount;
+            row.income += t.amount;
+        } else {
+            totalExpense += t.amount;
+            row.expense += t.amount;
+            byCategory.set(t.category, (byCategory.get(t.category) ?? 0) + t.amount);
+        }
+
+        row.net = row.income - row.expense;
+    }
+
+    const categories = [...byCategory]
+        .map(([category, total]) => ({
+            category,
+            name: getCategoryName(category),
+            total,
+            percent: totalExpense ? Math.round((total / totalExpense) * 1000) / 10 : 0
+        }))
+        .sort((a, b) => b.total - a.total);
+
+    const savingsRate = totalIncome > 0
+        ? Math.round(((totalIncome - totalExpense) / totalIncome) * 100)
+        : 0;
+
+    return {
+        year,
+        income: totalIncome,
+        expense: totalExpense,
+        net: totalIncome - totalExpense,
+        savingsRate,
+        byMonth: [...byMonth.values()],
+        byCategory: categories
+    };
+}

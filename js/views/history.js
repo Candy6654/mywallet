@@ -47,7 +47,7 @@ export async function renderHistory() {
         if (list.length === 0) {
             listBox.replaceChildren(
                 hasFilters()
-                    ? emptyState({ emoji: "🔎", title: "Không có giao dịch phù hợp", text: "Thử đổi bộ lọc hoặc từ khóa tìm kiếm." })
+                    ? emptyState({ iconName: "search", title: "Không có giao dịch phù hợp", text: "Thử đổi bộ lọc hoặc từ khóa tìm kiếm." })
                     : emptyState({
                         title: "Tháng này chưa có giao dịch",
                         text: "Bấm nút bên dưới để ghi khoản thu hoặc chi.",

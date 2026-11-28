@@ -5,7 +5,9 @@ export const state = {
     view: "home",
     month: currentMonth(),
     filters: { type: "", walletId: "", keyword: "" },
-    installPrompt: null
+    installPrompt: null,
+    statsMode: "monthly",        // "monthly" | "yearly"
+    statsYear: new Date().getFullYear()
 };
 
 let refreshHandler = async () => {};
