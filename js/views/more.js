@@ -187,7 +187,7 @@ export async function renderMore() {
             "section",
             { class: "panel" },
             sectionHead("Dùng như ứng dụng"),
-            h("p", { class: "muted" }, "Trên iPhone: bấm nút Chia sẻ rồi chọn "Thêm vào Màn hình chính". Trên Android và máy tính: chọn "Cài đặt ứng dụng" trong menu của trình duyệt.")
+            h("p", { class: "muted" }, "Trên iPhone: bấm nút Chia sẻ rồi chọn (Thêm vào Màn hình chính). Trên Android và máy tính: chọn \"Cài đặt ứng dụng\" trong menu của trình duyệt.")
         );
 
     return h("div", { class: "page" }, pageHeader("Ví và cài đặt", { showSettings: false }), walletPanel, backupPanel, appearancePanel, langPanel, installPanel);
