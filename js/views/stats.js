@@ -1,7 +1,8 @@
-import { h, svg, money, formatCompact, formatMonthLabel, categoryStyle, bubble } from "../ui.js";
+import { h, svg, icon, money, formatCompact, formatMonthLabel, categoryStyle, bubble } from "../ui.js";
 import { state, refresh } from "../state.js";
 import { getMonthlySummary, getTrend, getYearlySummary } from "../statistics.js";
 import { currentMonth } from "../utils.js";
+import { t } from "../i18n.js";
 import { pageHeader, sectionHead, monthSwitcher, emptyState } from "./components.js";
 
 /* ================================================================
@@ -30,14 +31,14 @@ function donutChart(summary) {
 
     return h(
         "div",
-        { class: "donut", role: "img", "aria-label": `Tổng chi ${money(summary.expense)}` },
+        { class: "donut", role: "img", "aria-label": `${t("stats.total_expense")} ${money(summary.expense)}` },
         svg("svg",
             { viewBox: "0 0 42 42", "aria-hidden": "true" },
             svg("circle", { cx: 21, cy: 21, r: radius, fill: "none", class: "donut-track", "stroke-width": 5.4 }),
             ...slices
         ),
         h("div", { class: "donut-center" },
-            h("span", { class: "donut-label" }, "Tổng chi"),
+            h("span", { class: "donut-label" }, t("stats.total_expense")),
             h("strong", { class: "num" }, formatCompact(summary.expense))
         )
     );
@@ -53,18 +54,18 @@ function trendChart(rows, { cols = 6 } = {}) {
 
     return h(
         "div",
-        { class: `trend${extraClass}`, role: "img", "aria-label": `Biểu đồ ${cols} tháng` },
+        { class: `trend${extraClass}`, role: "img", "aria-label": cols === 12 ? t("stats.monthly_compare") : t("stats.trend_title") },
         rows.map(row =>
             h("div",
                 {
                     class: "trend-col" + (row.month === state.month ? " is-current" : ""),
-                    title: `${formatMonthLabel(row.month)}: thu ${money(row.income)}, chi ${money(row.expense)}`
+                    title: `${formatMonthLabel(row.month)}: ${t("home.income")} ${money(row.income)}, ${t("home.expense")} ${money(row.expense)}`
                 },
                 h("div", { class: "bars" },
                     h("span", { class: "bar bar-income", style: { height: barHeight(row.income) } }),
                     h("span", { class: "bar bar-expense", style: { height: barHeight(row.expense) } })
                 ),
-                h("span", { class: "trend-label" }, "T" + Number(row.month.slice(5))),
+                h("span", { class: "trend-label" }, t("stats.month_prefix") + Number(row.month.slice(5))),
                 h("span", { class: "trend-value num" }, formatCompact(row.expense))
             )
         )
@@ -84,34 +85,33 @@ async function renderYearlyView() {
     // 3 KPI cards
     const kpiGrid = h("div", { class: "year-kpi" },
         h("div", { class: "year-kpi-card" },
-            h("span", { class: "year-kpi-label" }, "Tổng thu nhập"),
+            h("span", { class: "year-kpi-label" }, t("stats.yearly_income")),
             h("span", { class: "year-kpi-value amt-income num" }, money(ys.income))
         ),
         h("div", { class: "year-kpi-card" },
-            h("span", { class: "year-kpi-label" }, "Tổng chi tiêu"),
+            h("span", { class: "year-kpi-label" }, t("stats.yearly_expense")),
             h("span", { class: "year-kpi-value amt-out num" }, money(ys.expense))
         ),
         h("div", { class: "year-kpi-card" },
-            h("span", { class: "year-kpi-label" }, `Tiết kiệm (${savingsRate}%)`),
+            h("span", { class: "year-kpi-label" }, `${t("stats.savings")} (${savingsRate}%)`),
             h("span", { class: "year-kpi-value num", style: { color: netColor } }, money(ys.net, { sign: true }))
         )
     );
 
     // 12-month bar chart
-    const rows12 = ys.byMonth.map(m => ({ month: `${year}-${String(m.month).padStart(2, "0")}`, income: m.income, expense: m.expense }));
     const chartPanel = h("section", { class: "panel" },
-        sectionHead("Biến động thu chi 12 tháng"),
-        trendChart(rows12, { cols: 12 }),
+        sectionHead(t("stats.monthly_compare")),
+        trendChart(ys.byMonth, { cols: 12 }),
         h("div", { class: "chart-key" },
-            h("span", { class: "key" }, h("i", { class: "key-dot key-income" }), "Thu nhập"),
-            h("span", { class: "key" }, h("i", { class: "key-dot key-expense" }), "Chi tiêu")
+            h("span", { class: "key" }, h("i", { class: "key-dot key-income" }), t("stats.income_key")),
+            h("span", { class: "key" }, h("i", { class: "key-dot key-expense" }), t("home.expense"))
         )
     );
 
     // Category ranking
     const totalExpense = ys.byCategory.reduce((s, c) => s + c.total, 0) || 1;
     const catRanking = ys.byCategory.length === 0
-        ? h("p", { class: "muted" }, "Chưa có khoản chi nào trong năm.")
+        ? h("p", { class: "muted" }, t("stats.no_year_data"))
         : h("div", { class: "year-cat-table" },
             ys.byCategory.map(cat => {
                 const pct = Math.round((cat.total / totalExpense) * 100);
@@ -131,7 +131,7 @@ async function renderYearlyView() {
         );
 
     const catPanel = h("section", { class: "panel" },
-        sectionHead("Tỷ trọng chi tiêu theo danh mục"),
+        sectionHead(t("stats.category_rank")),
         catRanking
     );
 
@@ -139,7 +139,7 @@ async function renderYearlyView() {
 }
 
 /* ================================================================
-   Monthly report (giữ nguyên logic cũ)
+   Monthly report
    ================================================================ */
 async function renderMonthlyView() {
     const [summary, trend] = await Promise.all([getMonthlySummary(state.month), getTrend(state.month, 6)]);
@@ -153,18 +153,18 @@ async function renderMonthlyView() {
     const overview = h("section", { class: "panel" },
         monthSwitcher(),
         h("div", { class: "flow" },
-            h("div", { class: "flow-item" }, h("span", { class: "flow-label" }, "Thu nhập"), h("span", { class: "flow-value amt-income num" }, money(summary.income))),
-            h("div", { class: "flow-item" }, h("span", { class: "flow-label" }, "Chi tiêu"), h("span", { class: "flow-value amt-out num" }, money(summary.expense)))
+            h("div", { class: "flow-item" }, h("span", { class: "flow-label" }, t("home.income")), h("span", { class: "flow-value amt-income num" }, money(summary.income))),
+            h("div", { class: "flow-item" }, h("span", { class: "flow-label" }, t("home.expense")), h("span", { class: "flow-value amt-out num" }, money(summary.expense)))
         ),
-        h("p", { class: "net" }, "Còn lại trong tháng ",
+        h("p", { class: "net" }, t("stats.remaining"),
             h("strong", { class: `num ${summary.net >= 0 ? "amt-income" : "amt-out"}` }, money(summary.net, { sign: true }))
         )
     );
 
     const categoryPanel = h("section", { class: "panel" },
-        sectionHead("Chi tiêu theo danh mục"),
+        sectionHead(t("stats.by_category")),
         summary.expense === 0
-            ? emptyState({ iconName: "pieChart", title: "Chưa có khoản chi nào", text: "Biểu đồ sẽ hiện khi tháng này có chi tiêu." })
+            ? emptyState({ iconName: "chart", title: t("stats.no_expense"), text: t("stats.chart_hint") })
             : h("div", { class: "category-stats" },
                 donutChart(summary),
                 h("ul", { class: "legend" },
@@ -183,12 +183,12 @@ async function renderMonthlyView() {
     const insightPanel = summary.expense > 0
         ? h("section", { class: "panel insights" },
             h("div", {},
-                h("p", { class: "hint" }, "Chi trung bình mỗi ngày"),
+                h("p", { class: "hint" }, t("stats.daily_avg")),
                 h("p", { class: "insight-value num" }, money(average))
             ),
             topDay
                 ? h("div", {},
-                    h("p", { class: "hint" }, `Ngày chi nhiều nhất: ${topDay.date.slice(8)}/${topDay.date.slice(5, 7)}`),
+                    h("p", { class: "hint" }, t("stats.top_day", `${topDay.date.slice(8)}/${topDay.date.slice(5, 7)}`)),
                     h("p", { class: "insight-value num" }, money(topDay.expense))
                 )
                 : null
@@ -196,11 +196,11 @@ async function renderMonthlyView() {
         : null;
 
     const trendPanel = h("section", { class: "panel" },
-        sectionHead("Thu và chi 6 tháng gần nhất"),
+        sectionHead(t("stats.trend_title")),
         trendChart(trend),
         h("div", { class: "chart-key" },
-            h("span", { class: "key" }, h("i", { class: "key-dot key-income" }), "Thu nhập"),
-            h("span", { class: "key" }, h("i", { class: "key-dot key-expense" }), "Chi tiêu (số ghi dưới tháng)")
+            h("span", { class: "key" }, h("i", { class: "key-dot key-income" }), t("stats.income_key")),
+            h("span", { class: "key" }, h("i", { class: "key-dot key-expense" }), t("stats.expense_key"))
         )
     );
 
@@ -216,12 +216,11 @@ export async function renderStats() {
 
     const isYearly = state.statsMode === "yearly";
 
-    // Mode switcher
     const modeBtns = [
-        ["monthly", "Báo cáo Tháng"],
-        ["yearly", "Báo cáo Năm"]
-    ].map(([mode, label]) => {
-        const btn = h("button", {
+        ["monthly", t("stats.monthly_mode")],
+        ["yearly", t("stats.yearly_mode")]
+    ].map(([mode, label]) =>
+        h("button", {
             class: "stats-mode-btn",
             type: "button",
             "aria-pressed": String(state.statsMode === mode),
@@ -229,25 +228,29 @@ export async function renderStats() {
                 state.statsMode = mode;
                 refresh();
             }
-        }, label);
-        return btn;
-    });
+        }, label)
+    );
 
     const modeSwitcher = h("div", { class: "stats-mode-switcher" }, ...modeBtns);
 
     let contentNodes;
 
     if (isYearly) {
-        // Year picker nav
         const yearLabel = h("span", { class: "year-nav-label" }, String(state.statsYear));
         const yearNav = h("div", { class: "year-nav" },
-            h("button", { class: "icon-btn", type: "button", "aria-label": "Năm trước",
+            h("button", {
+                class: "icon-btn",
+                type: "button",
+                "aria-label": String(state.statsYear - 1),
                 onclick: () => { state.statsYear--; refresh(); }
-            }, h("span", {}, "‹")),
+            }, icon("chevronLeft")),
             yearLabel,
-            h("button", { class: "icon-btn", type: "button", "aria-label": "Năm sau",
+            h("button", {
+                class: "icon-btn",
+                type: "button",
+                "aria-label": String(state.statsYear + 1),
                 onclick: () => { state.statsYear++; refresh(); }
-            }, h("span", {}, "›"))
+            }, icon("chevronRight"))
         );
 
         const yearlyNodes = await renderYearlyView();
@@ -263,5 +266,5 @@ export async function renderStats() {
         ];
     }
 
-    return h("div", { class: "page" }, pageHeader("Thống kê"), ...contentNodes);
+    return h("div", { class: "page" }, pageHeader(t("nav.stats")), ...contentNodes);
 }

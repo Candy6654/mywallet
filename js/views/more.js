@@ -4,13 +4,7 @@ import { getWallets, getAllBalances } from "../wallets.js";
 import { downloadBackup, readBackupFile, validateBackup, importData } from "../backup.js";
 import { pageHeader, sectionHead } from "./components.js";
 import { openWalletForm } from "./forms.js";
-import { setLanguage, getLanguage } from "../i18n.js";
-
-const THEMES = [
-    ["auto", "Theo thiết bị"],
-    ["light", "Sáng"],
-    ["dark", "Tối"]
-];
+import { t, setLanguage, getLanguage } from "../i18n.js";
 
 const LANGS = [
     ["vi", "Tiếng Việt"],
@@ -24,9 +18,9 @@ async function restoreFromFile(file) {
         validateBackup(data);
 
         const ok = await confirmDialog({
-            title: "Khôi phục từ file sao lưu?",
-            message: `Toàn bộ dữ liệu hiện tại sẽ được thay bằng nội dung file (${data.wallets.length} ví, ${data.transactions.length} giao dịch, ${data.budgets.length} ngân sách). Hãy tải bản sao lưu hiện tại trước nếu bạn muốn giữ lại.`,
-            confirmText: "Khôi phục",
+            title: t("set.restore_title"),
+            message: t("set.restore_msg", data.wallets.length, data.transactions.length, data.budgets.length),
+            confirmText: t("set.restore_btn"),
             danger: true
         });
 
@@ -34,18 +28,19 @@ async function restoreFromFile(file) {
 
         await importData(data);
         await refresh();
-        toast("Đã khôi phục dữ liệu");
+        toast(t("set.restored"));
     } catch (error) {
         toast(error.message, { type: "error", duration: 6000 });
     }
 }
 
 function formatBackupDate(iso) {
-    if (!iso) return "Bạn chưa sao lưu lần nào.";
+    if (!iso) return t("set.never_backup");
 
     const d = new Date(iso);
+    const formatted = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
 
-    return `Sao lưu gần nhất: ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+    return t("set.last_backup", formatted);
 }
 
 export async function renderMore() {
@@ -53,11 +48,17 @@ export async function renderMore() {
     const currentTheme = prefs.get("theme", "auto");
     const currentLang = getLanguage();
 
+    const THEMES = [
+        ["auto", t("set.theme_auto")],
+        ["light", t("set.theme_light")],
+        ["dark", t("set.theme_dark")]
+    ];
+
     // ---- Ví ----
     const walletPanel = h(
         "section",
         { class: "panel" },
-        sectionHead("Ví"),
+        sectionHead(t("set.wallets")),
         h(
             "ul",
             { class: "plain-list" },
@@ -72,7 +73,7 @@ export async function renderMore() {
                 )
             )
         ),
-        h("button", { class: "btn btn-ghost btn-icon", type: "button", onclick: () => openWalletForm() }, icon("plus", 18), "Thêm ví")
+        h("button", { class: "btn btn-ghost btn-icon", type: "button", onclick: () => openWalletForm() }, icon("plus", 18), t("home.add_wallet"))
     );
 
     // ---- Sao lưu ----
@@ -93,8 +94,8 @@ export async function renderMore() {
     const backupPanel = h(
         "section",
         { class: "panel" },
-        sectionHead("Sao lưu và khôi phục"),
-        h("p", { class: "muted" }, "Dữ liệu được lưu ngay trên thiết bị này và không gửi đi đâu. Hãy tải bản sao lưu định kỳ để không bị mất khi đổi máy hoặc xóa dữ liệu trình duyệt."),
+        sectionHead(t("set.backup")),
+        h("p", { class: "muted" }, t("set.backup_desc")),
         h("p", { class: "hint" }, formatBackupDate(prefs.get("lastBackup"))),
         h(
             "div",
@@ -106,14 +107,14 @@ export async function renderMore() {
                     try {
                         await downloadBackup();
                         prefs.set("lastBackup", new Date().toISOString());
-                        toast("Đã tải file sao lưu");
+                        toast(t("set.downloaded"));
                         refresh();
                     } catch (error) {
-                        toast("Không tạo được file sao lưu: " + error.message, { type: "error" });
+                        toast(t("set.download_err") + error.message, { type: "error" });
                     }
                 }
-            }, icon("download", 18), "Tải file sao lưu"),
-            h("button", { class: "btn btn-secondary btn-icon", type: "button", onclick: () => fileInput.click() }, icon("upload", 18), "Khôi phục từ file")
+            }, icon("download", 18), t("set.download")),
+            h("button", { class: "btn btn-secondary btn-icon", type: "button", onclick: () => fileInput.click() }, icon("upload", 18), t("set.restore"))
         ),
         fileInput
     );
@@ -135,8 +136,8 @@ export async function renderMore() {
     const appearancePanel = h(
         "section",
         { class: "panel" },
-        sectionHead("Giao diện"),
-        h("div", { class: "segmented", role: "group", "aria-label": "Chọn giao diện" }, themeButtons)
+        sectionHead(t("set.theme")),
+        h("div", { class: "segmented", role: "group", "aria-label": t("set.theme") }, themeButtons)
     );
 
     // ---- Ngôn ngữ ----
@@ -149,7 +150,6 @@ export async function renderMore() {
                 setLanguage(value);
                 prefs.set("lang", value);
                 langButtons.forEach((b, i) => b.setAttribute("aria-pressed", String(LANGS[i][0] === value)));
-                // Rebuild toàn bộ UI để áp dụng ngôn ngữ mới
                 import("../app.js").then(m => {
                     if (typeof m.rebuildUI === "function") m.rebuildUI();
                     else refresh();
@@ -161,8 +161,8 @@ export async function renderMore() {
     const langPanel = h(
         "section",
         { class: "panel" },
-        sectionHead("Ngôn ngữ / Language"),
-        h("div", { class: "segmented", role: "group", "aria-label": "Chọn ngôn ngữ" }, langButtons)
+        sectionHead(t("set.language")),
+        h("div", { class: "segmented", role: "group", "aria-label": t("set.language") }, langButtons)
     );
 
     // ---- Cài đặt PWA ----
@@ -170,8 +170,8 @@ export async function renderMore() {
         ? h(
             "section",
             { class: "panel" },
-            sectionHead("Cài đặt ứng dụng"),
-            h("p", { class: "muted" }, "Cài MyWallet lên màn hình chính để mở nhanh và dùng khi không có mạng."),
+            sectionHead(t("set.install")),
+            h("p", { class: "muted" }, t("set.install_desc")),
             h("button", {
                 class: "btn btn-icon",
                 type: "button",
@@ -181,14 +181,23 @@ export async function renderMore() {
                     state.installPrompt = null;
                     refresh();
                 }
-            }, icon("download", 18), "Cài đặt ứng dụng")
+            }, icon("download", 18), t("set.install_btn"))
         )
         : h(
             "section",
             { class: "panel" },
-            sectionHead("Dùng như ứng dụng"),
-            h("p", { class: "muted" }, "Trên iPhone: bấm nút Chia sẻ rồi chọn (Thêm vào Màn hình chính). Trên Android và máy tính: chọn \"Cài đặt ứng dụng\" trong menu của trình duyệt.")
+            sectionHead(t("set.install_alt")),
+            h("p", { class: "muted" }, t("set.install_alt_desc"))
         );
 
-    return h("div", { class: "page" }, pageHeader("Ví và cài đặt", { showSettings: false }), walletPanel, backupPanel, appearancePanel, langPanel, installPanel);
+    return h(
+        "div",
+        { class: "page" },
+        pageHeader(t("nav.settings"), { showSettings: false }),
+        walletPanel,
+        backupPanel,
+        appearancePanel,
+        langPanel,
+        installPanel
+    );
 }

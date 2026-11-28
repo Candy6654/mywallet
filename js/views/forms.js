@@ -6,7 +6,7 @@ import { refresh } from "../state.js";
 import { STORES, saveItem } from "../database.js";
 import { todayISO, toDateString } from "../utils.js";
 import { getWallets, addWallet, updateWallet, removeWallet } from "../wallets.js";
-import { CATEGORIES, addTransaction, updateTransaction, removeTransaction } from "../transactions.js";
+import { CATEGORIES, getCategoryName, addTransaction, updateTransaction, removeTransaction } from "../transactions.js";
 import { getBudgets, setBudget, removeBudget } from "../budgets.js";
 
 /* ---------- Thành phần dùng chung trong form ---------- */
@@ -62,7 +62,7 @@ function categoryGrid({ list, selected, onSelect, takenIds = [] }) {
                         }
                     },
                     bubble(c.id),
-                    h("span", { class: "cat-name" }, c.name)
+                    h("span", { class: "cat-name" }, getCategoryName(c.id))
                 )
             )
         );

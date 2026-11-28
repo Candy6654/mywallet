@@ -4,6 +4,7 @@ import { getWallets, getAllBalances } from "../wallets.js";
 import { getTransactions } from "../transactions.js";
 import { getMonthlySummary } from "../statistics.js";
 import { getBudgetProgress } from "../budgets.js";
+import { t } from "../i18n.js";
 import { pageHeader, sectionHead, monthSwitcher, transactionRow, emptyState } from "./components.js";
 import { openTransactionForm, openWalletForm } from "./forms.js";
 
@@ -20,18 +21,18 @@ export async function renderHome() {
     const walletMap = new Map(wallets.map(w => [w.id, w]));
     const total = [...balances.values()].reduce((sum, value) => sum + value, 0);
 
-    /* Tổng số dư: con số quan trọng nhất, gạch chân đôi như dòng tổng trong sổ kế toán */
+    /* Tổng số dư */
     const balance = h(
         "section",
-        { class: "balance", "aria-label": "Tổng số dư" },
+        { class: "balance", "aria-label": t("home.total_balance") },
         h(
             "div",
             { class: "balance-top" },
-            h("span", { class: "balance-label" }, "Tổng số dư"),
+            h("span", { class: "balance-label" }, t("home.total_balance")),
             h("button", {
                 class: "icon-btn",
                 type: "button",
-                "aria-label": hidden ? "Hiện số dư" : "Ẩn số dư",
+                "aria-label": hidden ? t("home.show_balance") : t("home.hide_balance"),
                 onclick: () => {
                     prefs.set("hideBalance", !hidden);
                     refresh();
@@ -54,13 +55,13 @@ export async function renderHome() {
             h(
                 "div",
                 { class: "flow-item" },
-                h("span", { class: "flow-label" }, "Thu nhập"),
+                h("span", { class: "flow-label" }, t("home.income")),
                 h("span", { class: "flow-value amt-income num" }, maskedMoney(summary.income, hidden))
             ),
             h(
                 "div",
                 { class: "flow-item" },
-                h("span", { class: "flow-label" }, "Chi tiêu"),
+                h("span", { class: "flow-label" }, t("home.expense")),
                 h("span", { class: "flow-value amt-out num" }, maskedMoney(summary.expense, hidden))
             )
         ),
@@ -68,18 +69,18 @@ export async function renderHome() {
             ? h(
                 "div",
                 { class: "flow-meter" },
-                h("div", { class: "progress", role: "img", "aria-label": `Đã chi ${spentShare}% thu nhập` },
+                h("div", { class: "progress", role: "img", "aria-label": t("home.spent_pct", spentShare) },
                     h("span", { style: { width: `${spentShare}%` }, class: spentShare >= 100 ? "is-over" : "" })),
-                h("p", { class: "hint" }, `Đã chi ${spentShare}% thu nhập của tháng`)
+                h("p", { class: "hint" }, t("home.spent_pct", spentShare))
             )
-            : h("p", { class: "hint" }, summary.expense > 0 ? "Tháng này chưa ghi khoản thu nào." : "Tháng này chưa có giao dịch.")
+            : h("p", { class: "hint" }, summary.expense > 0 ? t("home.no_income") : t("home.no_tx"))
     );
 
     /* Danh sách ví */
     const walletPanel = h(
         "section",
         { class: "panel" },
-        sectionHead("Ví của bạn"),
+        sectionHead(t("home.wallets")),
         h(
             "ul",
             { class: "plain-list" },
@@ -93,7 +94,7 @@ export async function renderHome() {
                 )
             )
         ),
-        h("button", { class: "btn btn-ghost btn-icon", type: "button", onclick: () => openWalletForm() }, icon("plus", 18), "Thêm ví")
+        h("button", { class: "btn btn-ghost btn-icon", type: "button", onclick: () => openWalletForm() }, icon("plus", 18), t("home.add_wallet"))
     );
 
     /* Ngân sách cần chú ý */
@@ -103,7 +104,7 @@ export async function renderHome() {
         ? h(
             "section",
             { class: "panel" },
-            sectionHead("Ngân sách cần chú ý", { href: "#budgets", label: "Xem tất cả" }),
+            sectionHead(t("home.budget_alerts"), { href: "#budgets", label: t("home.view_all") }),
             h(
                 "ul",
                 { class: "plain-list" },
@@ -118,8 +119,8 @@ export async function renderHome() {
                             h("p", { class: "list-title" }, p.name),
                             h("div", { class: `progress status-${p.status}` }, h("span", { style: { width: `${Math.min(p.percent, 100)}%` } })),
                             h("p", { class: "hint" }, p.status === "over"
-                                ? `Vượt hạn mức ${maskedMoney(-p.remaining, hidden)}`
-                                : `Đã dùng ${p.percent}% hạn mức`)
+                                ? `${t("home.over_budget")} ${maskedMoney(-p.remaining, hidden)}`
+                                : t("home.used_pct", p.percent))
                         )
                     )
                 )
@@ -134,8 +135,8 @@ export async function renderHome() {
         ? h(
             "section",
             { class: "banner", role: "note" },
-            h("p", {}, "Dữ liệu chỉ nằm trên thiết bị này. Hãy tải bản sao lưu để không mất khi đổi máy hoặc xóa dữ liệu trình duyệt."),
-            h("a", { class: "btn btn-secondary", href: "#more" }, "Sao lưu ngay")
+            h("p", {}, t("home.backup_msg")),
+            h("a", { class: "btn btn-secondary", href: "#more" }, t("home.backup_now"))
         )
         : null;
 
@@ -145,13 +146,14 @@ export async function renderHome() {
     const recentPanel = h(
         "section",
         { class: "panel" },
-        sectionHead("Giao dịch gần đây", recent.length ? { href: "#history", label: "Xem tất cả" } : null),
+        sectionHead(t("home.recent"), recent.length ? { href: "#history", label: t("home.view_all") } : null),
         recent.length
-            ? h("div", { class: "tx-list" }, recent.map(t => transactionRow(t, walletMap, { showDate: true })))
+            ? h("div", { class: "tx-list" }, recent.map(tx => transactionRow(tx, walletMap, { showDate: true })))
             : emptyState({
-                title: "Chưa có giao dịch nào",
-                text: "Ghi khoản chi đầu tiên để bắt đầu theo dõi tiền của bạn.",
-                actionLabel: "Thêm giao dịch",
+                iconName: "wallet",
+                title: t("home.no_tx_yet"),
+                text: t("home.first_tx"),
+                actionLabel: t("home.add_tx"),
                 onAction: () => openTransactionForm()
             })
     );
@@ -159,7 +161,7 @@ export async function renderHome() {
     return h(
         "div",
         { class: "page" },
-        pageHeader("Tổng quan"),
+        pageHeader(t("nav.overview")),
         balance,
         backupBanner,
         monthBlock,

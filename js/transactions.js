@@ -7,6 +7,7 @@ import {
     deleteItem
 } from "./database.js";
 import { uid, todayISO, monthOf, isValidDate, isPositiveInt } from "./utils.js";
+import { t } from "./i18n.js";
 
 export const TRANSACTION_TYPES = ["income", "expense", "transfer"];
 
@@ -30,9 +31,12 @@ export const CATEGORIES = {
 };
 
 export function getCategoryName(categoryId) {
+    if (!categoryId) return t("cat.transfer");
+    const key = "cat." + categoryId;
+    const translated = t(key);
+    if (translated !== key) return translated;
     const all = [...CATEGORIES.expense, ...CATEGORIES.income];
-
-    return all.find(c => c.id === categoryId)?.name ?? "Chuyển tiền";
+    return all.find(c => c.id === categoryId)?.name ?? t("cat.transfer");
 }
 
 // Kiểm tra và chuẩn hóa dữ liệu. Trường `month` được tự sinh từ `date` để truy vấn nhanh bằng index.
