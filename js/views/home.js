@@ -4,11 +4,20 @@ import { getWallets, getAllBalances } from "../wallets.js";
 import { getTransactions } from "../transactions.js";
 import { t, tRaw, getLanguage } from "../i18n.js";
 import { pageHeader } from "./components.js";
-import { openWalletForm } from "./forms.js";
+import { openTransactionForm, openWalletForm } from "./forms.js";
 import { walletVisual } from "./wallet-visual.js";
 import { formatVND, toDateString, currentMonth, addMonths } from "../utils.js";
 
-const AREA_BLUE = "#3B82F6";
+const AREA_GREEN = "#1E4631";
+
+function percentageLabel(value) {
+    const rounded = Math.round(value * 10) / 10;
+    const sign = rounded > 0 ? "+" : rounded < 0 ? "\u2212" : "";
+    const locale = getLanguage() === "en" ? "en-US" : "vi-VN";
+    const formatted = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(Math.abs(rounded));
+
+    return `${sign}${formatted}%`;
+}
 
 function shownCompact(value, hidden) {
     return hidden ? "\u2022\u2022\u2022\u2022" : formatCompactMoney(value);
@@ -243,15 +252,15 @@ function areaChart(points) {
         },
         svg("defs", {},
             svg("linearGradient", { id: "dash-balance-fill", x1: "0", y1: "0", x2: "0", y2: "1" },
-                svg("stop", { offset: "0%", "stop-color": "#93C5FD", "stop-opacity": "0.85" }),
-                svg("stop", { offset: "100%", "stop-color": "#93C5FD", "stop-opacity": "0.05" })
+                svg("stop", { offset: "0%", "stop-color": "#C2E8B8", "stop-opacity": "0.8" }),
+                svg("stop", { offset: "100%", "stop-color": "#C2E8B8", "stop-opacity": "0.05" })
             )
         ),
         svg("path", { d: area, fill: "url(#dash-balance-fill)" }),
         svg("path", {
             d: line,
             fill: "none",
-            stroke: AREA_BLUE,
+            stroke: AREA_GREEN,
             "stroke-width": "2",
             "stroke-linecap": "round",
             "stroke-linejoin": "round",
@@ -288,6 +297,13 @@ export async function renderHome() {
     const days = last7Days(transactions);
     const trend = balanceTrend(wallets, transactions);
     const maxExpense = Math.max(...days.map(day => day.expense), 0);
+    const today = toDateString(new Date());
+    const totalBalance = [...balances.values()].reduce((sum, balance) => sum + balance, 0);
+    const previousBalance = totalBalance - thisMonth.net;
+    const balanceChange = previousBalance === 0
+        ? totalBalance === 0 ? 0 : null
+        : ((totalBalance - previousBalance) / Math.abs(previousBalance)) * 100;
+    const balanceChangeLabel = balanceChange === null ? "—%" : percentageLabel(balanceChange);
 
     let owned = 0;
     let creditDebt = 0;
@@ -302,8 +318,8 @@ export async function renderHome() {
 
     const showCredit = hasCreditWallet || creditDebt > 0;
 
-    const eye = h("button", {
-        class: "icon-btn dash-eye",
+    const heroEye = h("button", {
+        class: "dash-hero-eye",
         type: "button",
         "aria-label": hidden ? t("home.show_balance") : t("home.hide_balance"),
         onclick: () => {
@@ -311,6 +327,49 @@ export async function renderHome() {
             refresh();
         }
     }, icon(hidden ? "eyeOff" : "eye", 18));
+
+    const heroCard = h("section", { class: "dash-hero" },
+        h("div", { class: "dash-hero-heading" },
+            h("span", { class: "dash-hero-label" }, t("home.current_balance")),
+            heroEye
+        ),
+        h("strong", { class: "dash-hero-total num" }, maskedMoney(totalBalance, hidden)),
+        h("div", { class: "dash-hero-change-row" },
+            h("span", {
+                class: "dash-hero-change",
+                "aria-label": `${balanceChangeLabel} ${t("home.balance_change")}`,
+                title: balanceChange === null ? t("home.change_unavailable") : undefined
+            },
+            balanceChange === null
+                ? null
+                : icon(balanceChange >= 0 ? "trendingUp" : "trendingDown", 14),
+            balanceChangeLabel),
+            h("span", { class: "dash-hero-change-caption" }, t("home.balance_change"))
+        ),
+        h("div", { class: "dash-hero-actions" },
+            h("button", { class: "dash-quick-btn", type: "button", onclick: () => openTransactionForm() },
+                icon("plus", 18),
+                h("span", {}, t("home.quick_add"))
+            ),
+            h("button", {
+                class: "dash-quick-btn",
+                type: "button",
+                disabled: wallets.length < 2,
+                title: wallets.length < 2 ? t("need_2w") : undefined,
+                onclick: () => openTransactionForm(null, { initialType: "transfer" })
+            },
+            icon("catTransfer", 18),
+            h("span", {}, t("home.quick_transfer"))),
+            h("a", { class: "dash-quick-btn", href: "#history" },
+                icon("list", 18),
+                h("span", {}, t("home.quick_history"))
+            ),
+            h("a", { class: "dash-quick-btn", href: "#budgets" },
+                icon("target", 18),
+                h("span", {}, t("home.quick_budgets"))
+            )
+        )
+    );
 
     const summaryCard = card(
         t("dash.summary"),
@@ -366,15 +425,17 @@ export async function renderHome() {
                 const height = maxExpense > 0 && day.expense > 0
                     ? Math.max(8, Math.round((day.expense / maxExpense) * 100))
                     : 0;
+                const highlighted = maxExpense > 0 &&
+                    (day.expense === maxExpense || (day.iso === today && day.expense > 0));
 
                 return h("div", { class: "dash-bar-col" },
                     h("span", {
-                        class: `dash-bar-val num ${day.expense > 0 ? "dash-neg" : "dash-zero"}`,
+                        class: `dash-bar-val num${highlighted ? " is-highlight" : ""}`,
                         title: hidden ? undefined : formatVND(day.expense)
                     }, shownCompact(day.expense, hidden)),
                     h("div", { class: "dash-bar-track" },
                         h("div", {
-                            class: "dash-bar",
+                            class: `dash-bar${highlighted ? " is-highlight" : ""}`,
                             style: { height: `${height}%` }
                         })
                     ),
@@ -405,7 +466,6 @@ export async function renderHome() {
                 trend.map(point => h("span", { class: "num" }, formatMMYY(point.month)))
             )
         ),
-        eye
     );
 
     const needBackup = transactions.length >= 10 && daysSince(prefs.get("lastBackup")) > 30;
@@ -423,6 +483,7 @@ export async function renderHome() {
         { class: "page page-dash" },
         pageHeader(t("nav.overview")),
         backupBanner,
+        heroCard,
         h("div", { class: "dash-grid" }, summaryCard, accountsCard, expensesCard, balanceCard)
     );
 }

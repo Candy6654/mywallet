@@ -101,14 +101,14 @@ function errorBox() {
 
 /* ---------- Form giao dịch ---------- */
 
-export async function openTransactionForm(existing = null) {
+export async function openTransactionForm(existing = null, { initialType = "expense" } = {}) {
     const wallets = await getWallets();
 
     if (wallets.length === 0) return openWalletForm(null, { first: true });
 
     const lastWallet = prefs.get("lastWallet");
     const form = {
-        type: existing?.type ?? "expense",
+        type: existing?.type ?? initialType,
         category: existing?.category ?? null
     };
     let busy = false;

@@ -49,6 +49,9 @@ function donutChart(summary) {
    ================================================================ */
 function trendChart(rows, { cols = 6 } = {}) {
     const max = Math.max(1, ...rows.flatMap(r => [r.income, r.expense]));
+    const peak = Math.max(0, ...rows.flatMap(r => [r.income, r.expense]));
+    const peakRow = peak > 0 ? rows.find(r => r.income === peak || r.expense === peak) : null;
+    const peakType = peakRow && peakRow.income === peak ? "income" : "expense";
     const barHeight = value => (value > 0 ? `max(${(value / max) * 100}%, 4px)` : "0");
     const extraClass = cols === 12 ? " trend-12" : "";
 
@@ -62,8 +65,20 @@ function trendChart(rows, { cols = 6 } = {}) {
                     title: `${formatMonthLabel(row.month)}: ${t("home.income")} ${money(row.income)}, ${t("home.expense")} ${money(row.expense)}`
                 },
                 h("div", { class: "bars" },
-                    h("span", { class: "bar bar-income", style: { height: barHeight(row.income) } }),
-                    h("span", { class: "bar bar-expense", style: { height: barHeight(row.expense) } })
+                    h("span", {
+                        class: `bar bar-income${peak > 0 && row.income === peak ? " bar-highlight" : ""}`,
+                        style: { height: barHeight(row.income) }
+                    }),
+                    h("span", {
+                        class: `bar bar-expense${peak > 0 && row.expense === peak ? " bar-highlight" : ""}`,
+                        style: { height: barHeight(row.expense) }
+                    }),
+                    row === peakRow && peakType === "income"
+                        ? h("span", { class: "bar-value is-income" }, formatCompact(row.income))
+                        : null,
+                    row === peakRow && peakType === "expense"
+                        ? h("span", { class: "bar-value is-expense" }, formatCompact(row.expense))
+                        : null
                 ),
                 h("span", { class: "trend-label" }, t("stats.month_prefix") + Number(row.month.slice(5))),
                 h("span", { class: "trend-value num" }, formatCompact(row.expense))

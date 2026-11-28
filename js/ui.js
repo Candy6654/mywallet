@@ -104,6 +104,7 @@ const ICONS = {
     piggyBank:    ["M19 5l2-2", "M17 8h.01", "M4 10V7a2 2 0 0 1 2-2h9a5 5 0 0 1 5 5v4a4 4 0 0 1-4 4h-1v3h-3v-3H9v3H6v-4a5 5 0 0 1-2-4v-1H2v-3h2z"],
     users:        ["M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2", "M10 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8z", "M20 21v-2a4 4 0 0 0-3-3.87", "M16 3.13a4 4 0 0 1 0 7.75"],
     trendingUp:   ["M3 17l6-6 4 4 8-8", "M14 7h7v7"],
+    trendingDown: ["M3 7l6 6 4-4 8 8", "M14 17h7v-7"],
     check:        ["M20 6L9 17l-5-5"],
     calendar:     ["M19 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z", "M16 2v4M8 2v4M3 10h18"],
     bars:         ["M4 20V10M10 20V4M16 20v-7M22 20H2"],
@@ -163,7 +164,7 @@ const CATEGORY_STYLE = {
     bonus:           { icon: "catBonus",      color: "#3C9AC7" },
     allowance:       { icon: "catAllowance",  color: "#B5527A" },
     other_income:    { icon: "catIncome",     color: "#7B8794" },
-    transfer:        { icon: "catTransfer",   color: "#17566B" }
+    transfer:        { icon: "catTransfer",   color: "#183D2A" }
 };
 
 export function categoryStyle(id) {
