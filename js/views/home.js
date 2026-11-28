@@ -8,8 +8,6 @@ import { openTransactionForm, openWalletForm } from "./forms.js";
 import { walletVisual } from "./wallet-visual.js";
 import { formatVND, toDateString, currentMonth, addMonths } from "../utils.js";
 
-const AREA_GREEN = "#1E4631";
-
 function percentageLabel(value) {
     const rounded = Math.round(value * 10) / 10;
     const sign = rounded > 0 ? "+" : rounded < 0 ? "\u2212" : "";
@@ -252,15 +250,15 @@ function areaChart(points) {
         },
         svg("defs", {},
             svg("linearGradient", { id: "dash-balance-fill", x1: "0", y1: "0", x2: "0", y2: "1" },
-                svg("stop", { offset: "0%", "stop-color": "#C2E8B8", "stop-opacity": "0.8" }),
-                svg("stop", { offset: "100%", "stop-color": "#C2E8B8", "stop-opacity": "0.05" })
+                svg("stop", { offset: "0%", "stop-color": "var(--balance-area)", "stop-opacity": "0.8" }),
+                svg("stop", { offset: "100%", "stop-color": "var(--balance-area)", "stop-opacity": "0.05" })
             )
         ),
         svg("path", { d: area, fill: "url(#dash-balance-fill)" }),
         svg("path", {
             d: line,
             fill: "none",
-            stroke: AREA_GREEN,
+            stroke: "var(--income)",
             "stroke-width": "2",
             "stroke-linecap": "round",
             "stroke-linejoin": "round",
