@@ -54,11 +54,13 @@ export async function renderCalendar() {
     // Tạo lưới lịch
     const firstDay = new Date(year, monthNum - 1, 1);
     const daysInMonth = new Date(year, monthNum, 0).getDate();
+    const prevMonthDays = new Date(year, monthNum - 1, 0).getDate();
     // Thứ 2 = 0, Chủ nhật = 6
     let startOffset = firstDay.getDay() - 1;
     if (startOffset < 0) startOffset = 6;
 
     const todayStr = todayISO();
+    const defaultDate = state.month === currentMonth() ? todayStr : `${year}-${String(monthNum).padStart(2, "0")}-01`;
     const detailBox = h("div", { class: "cal-detail" });
 
     function showDayDetail(dateStr) {
@@ -125,9 +127,13 @@ export async function renderCalendar() {
     // Các ô ngày
     const cells = [];
 
-    // Ô trống đầu tháng
-    for (let i = 0; i < startOffset; i++) {
-        cells.push(h("div", { class: "cal-cell cal-empty-cell" }));
+    // Ô ngày tháng trước để lấp đầy đầu tuần
+    for (let i = startOffset - 1; i >= 0; i--) {
+        cells.push(
+            h("div", { class: "cal-cell cal-out-month", "aria-hidden": "true" },
+                h("span", { class: "cal-day-num" }, String(prevMonthDays - i))
+            )
+        );
     }
 
     for (let day = 1; day <= daysInMonth; day++) {
@@ -135,6 +141,7 @@ export async function renderCalendar() {
         const expense = dailyExpense.get(dateStr) ?? 0;
         const hasTx = dailyTx.has(dateStr);
         const isToday = dateStr === todayStr;
+        const isDefault = dateStr === defaultDate;
 
         // Mức chi tiêu: low / mid / high
         let level = "";
@@ -146,10 +153,9 @@ export async function renderCalendar() {
         const cell = h(
             "button",
             {
-                class: `cal-cell ${level} ${isToday ? "cal-today" : ""} ${hasTx ? "cal-has-tx" : ""}`.trim(),
+                class: `cal-cell ${level} ${isToday ? "cal-today" : ""} ${isDefault ? "cal-active" : ""} ${hasTx ? "cal-has-tx" : ""}`.trim(),
                 type: "button",
                 onclick: () => {
-                    // Bỏ chọn ô cũ
                     for (const c of grid.querySelectorAll(".cal-active")) c.classList.remove("cal-active");
                     cell.classList.add("cal-active");
                     showDayDetail(dateStr);
@@ -164,10 +170,20 @@ export async function renderCalendar() {
         cells.push(cell);
     }
 
-    const grid = h("div", { class: "cal-grid" }, ...cells);
+    // Ô ngày tháng sau để lấp đầy cuối tuần thành hình chữ nhật hoàn chỉnh
+    const remainder = cells.length % 7;
+    const trailingCount = remainder === 0 ? 0 : 7 - remainder;
+    for (let nextDay = 1; nextDay <= trailingCount; nextDay++) {
+        cells.push(
+            h("div", { class: "cal-cell cal-out-month", "aria-hidden": "true" },
+                h("span", { class: "cal-day-num" }, String(nextDay))
+            )
+        );
+    }
 
-    // Mặc định hiển thị chi tiết hôm nay (nếu trong tháng hiện tại)
-    const defaultDate = state.month === currentMonth() ? todayStr : `${year}-${String(monthNum).padStart(2, "0")}-01`;
+    const grid = h("div", { class: "cal-grid" }, ...cells);
+    const board = h("div", { class: "cal-board" }, weekdayHeader, grid);
+
     showDayDetail(defaultDate);
 
     return h(
@@ -176,8 +192,7 @@ export async function renderCalendar() {
         pageHeader(t("cal.title")),
         h("section", { class: "panel" },
             calendarMonthSwitcher(),
-            weekdayHeader,
-            grid
+            board
         ),
         detailBox
     );
