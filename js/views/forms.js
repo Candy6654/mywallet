@@ -5,9 +5,13 @@ import {
 import { refresh } from "../state.js";
 import { STORES, saveItem } from "../database.js";
 import { todayISO, toDateString } from "../utils.js";
-import { getWallets, addWallet, updateWallet, removeWallet } from "../wallets.js";
+import {
+    getWallets, addWallet, updateWallet, removeWallet,
+    WALLET_ICON_OPTIONS, getWalletIconInfo, walletIconFromName
+} from "../wallets.js";
 import { CATEGORIES, getCategoryName, addTransaction, updateTransaction, removeTransaction } from "../transactions.js";
 import { getBudgets, setBudget, removeBudget } from "../budgets.js";
+import { walletVisual } from "./wallet-visual.js";
 
 /* ---------- Thành phần dùng chung trong form ---------- */
 
@@ -358,6 +362,48 @@ export function openWalletForm(wallet = null, { first = false } = {}) {
         "data-autofocus": ""
     });
 
+    let selectedIcon = wallet
+        ? getWalletIconInfo(wallet).id
+        : walletIconFromName(nameInput.value);
+    let iconExplicit = Boolean(wallet?.icon);
+
+    function updateAutoWalletIcon() {
+        if (!iconExplicit) selectedIcon = walletIconFromName(nameInput.value);
+        paintWalletIconOptions();
+    }
+
+    function selectWalletIcon(id) {
+        selectedIcon = id;
+        iconExplicit = true;
+        paintWalletIconOptions();
+    }
+
+    const walletIconButtons = WALLET_ICON_OPTIONS.map(option =>
+        h("button", {
+            class: "wallet-icon-option",
+            type: "button",
+            "aria-pressed": String(option.id === selectedIcon),
+            onclick: () => selectWalletIcon(option.id)
+        },
+        walletVisual({ icon: option.id }, "wallet-icon-option-visual"),
+        h("span", { class: "wallet-icon-option-label" }, t(option.optionLabelKey ?? option.labelKey)))
+    );
+
+    function paintWalletIconOptions() {
+        walletIconButtons.forEach((button, index) => {
+            button.setAttribute("aria-pressed", String(WALLET_ICON_OPTIONS[index].id === selectedIcon));
+        });
+    }
+
+    nameInput.addEventListener("input", updateAutoWalletIcon);
+
+    const iconPicker = h(
+        "div",
+        { class: "field" },
+        h("span", { class: "label" }, t("wallet.choose_icon")),
+        h("div", { class: "wallet-icon-picker", role: "group", "aria-label": t("wallet.choose_icon") }, walletIconButtons)
+    );
+
     const balanceInput = h("input", {
         id: "w-balance",
         class: "num",
@@ -384,6 +430,7 @@ export function openWalletForm(wallet = null, { first = false } = {}) {
                     onclick: () => {
                         nameInput.value = name;
                         nameInput.focus();
+                        updateAutoWalletIcon();
                     }
                 }, name)
             )
@@ -411,8 +458,12 @@ export function openWalletForm(wallet = null, { first = false } = {}) {
                 error.show("");
 
                 try {
-                    if (wallet) await updateWallet(wallet.id, { name: nameInput.value, initialBalance: getMoney(balanceInput) });
-                    else await addWallet(nameInput.value, getMoney(balanceInput));
+                    if (wallet) await updateWallet(wallet.id, {
+                        name: nameInput.value,
+                        initialBalance: getMoney(balanceInput),
+                        icon: selectedIcon
+                    });
+                    else await addWallet(nameInput.value, getMoney(balanceInput), selectedIcon);
                 } catch (err) {
                     error.show(err.message);
                     busy = false;
@@ -430,6 +481,7 @@ export function openWalletForm(wallet = null, { first = false } = {}) {
             : null,
         field("Tên ví", nameInput, { id: "w-name" }),
         suggestions,
+        iconPicker,
         field(
             wallet ? "Số dư ban đầu" : "Số dư hiện có",
             h("div", { class: "amount-wrap amount-wrap-sm" }, balanceInput, h("span", { class: "amount-suffix" }, "₫")),

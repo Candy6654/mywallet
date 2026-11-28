@@ -1,9 +1,10 @@
 import { h, icon, toast, prefs, applyTheme, confirmDialog, maskedMoney } from "../ui.js";
 import { state, refresh } from "../state.js";
-import { getWallets, getAllBalances } from "../wallets.js";
+import { getWallets, getAllBalances, getWalletIconInfo } from "../wallets.js";
 import { downloadBackup, readBackupFile, validateBackup, importData } from "../backup.js";
 import { pageHeader, sectionHead } from "./components.js";
 import { openWalletForm } from "./forms.js";
+import { walletVisual } from "./wallet-visual.js";
 import { t, setLanguage, getLanguage } from "../i18n.js";
 
 const LANGS = [
@@ -67,7 +68,11 @@ export async function renderMore() {
                     "li",
                     {},
                     h("button", { class: "list-row", type: "button", onclick: () => openWalletForm(w) },
-                        h("span", { class: "list-main" }, h("span", { class: "list-title" }, w.name)),
+                        walletVisual(w),
+                        h("span", { class: "list-main wallet-list-main" },
+                            h("span", { class: "list-title" }, w.name),
+                            h("span", { class: "wallet-list-type" }, t(getWalletIconInfo(w).labelKey))
+                        ),
                         h("span", { class: "list-end num" }, maskedMoney(balances.get(w.id) ?? 0, false)),
                         icon("chevronRight", 18))
                 )

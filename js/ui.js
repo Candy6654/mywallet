@@ -98,6 +98,12 @@ const ICONS = {
     trash:        ["M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"],
     copy:         ["M9 9h11v11H9z", "M5 15H4V4h11v1"],
     wallet:       ["M3 7a2 2 0 0 1 2-2h13v4", "M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-1z", "M16 14h2"],
+    banknote:     ["M3 6h18v12H3z", "M7 10a2 2 0 1 0 0 4a2 2 0 0 0 0-4z", "M17 10h.01M17 14h.01"],
+    landmark:     ["M3 10h18M5 10v9M9 10v9M15 10v9M19 10v9M3 19h18M2 10l10-7 10 7"],
+    creditCard:   ["M2 6h20v12H2z", "M2 10h20", "M6 15h.01"],
+    piggyBank:    ["M19 5l2-2", "M17 8h.01", "M4 10V7a2 2 0 0 1 2-2h9a5 5 0 0 1 5 5v4a4 4 0 0 1-4 4h-1v3h-3v-3H9v3H6v-4a5 5 0 0 1-2-4v-1H2v-3h2z"],
+    users:        ["M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2", "M10 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8z", "M20 21v-2a4 4 0 0 0-3-3.87", "M16 3.13a4 4 0 0 1 0 7.75"],
+    trendingUp:   ["M3 17l6-6 4 4 8-8", "M14 7h7v7"],
     check:        ["M20 6L9 17l-5-5"],
     calendar:     ["M19 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z", "M16 2v4M8 2v4M3 10h18"],
     bars:         ["M4 20V10M10 20V4M16 20v-7M22 20H2"],
@@ -180,36 +186,42 @@ export function formatNumber(value) {
     return numberFormatter.format(value);
 }
 
-// 1.250.000 -> "1,3tr"; 50.000 -> "50k"
-export function formatCompact(value) {
-    const abs = Math.abs(value);
-    const sign = value < 0 ? "\u2212" : "";
-    const fmt = n => String(Math.round(n * 10) / 10).replace(".", ",");
-
-    if (abs >= 1e9) return `${sign}${fmt(abs / 1e9)} t\u1ef7`;
-    if (abs >= 1e6) return `${sign}${fmt(abs / 1e6)}tr`;
-    if (abs >= 1e3) return `${sign}${fmt(abs / 1e3)}k`;
-
-    return `${sign}${abs}`;
-}
-
-// Rút gọn cho thẻ tổng quan: 420000 → "420k", 1440000 → "1,44M", 0 → "0".
-const dashNumber = {
-    vi: new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 0, maximumFractionDigits: 2 }),
-    en: new Intl.NumberFormat("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+const compactNumber = {
+    vi: new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 }),
+    en: new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 })
 };
 
-export function formatDashAmount(value) {
+export function formatCompactMoney(value) {
     const rounded = Math.round(Number(value) || 0);
     const sign = rounded < 0 ? "\u2212" : "";
     const abs = Math.abs(rounded);
-    const formatter = dashNumber[getLanguage()] ?? dashNumber.vi;
+    const language = getLanguage();
+    const formatter = compactNumber[language] ?? compactNumber.vi;
 
-    if (abs === 0) return "0";
-    if (abs >= 1_000_000) return `${sign}${formatter.format(abs / 1_000_000)}M`;
+    if (abs >= 1_000_000_000) {
+        const unit = language === "en" ? "B" : "t\u1ef7";
+
+        return `${sign}${formatter.format(abs / 1_000_000_000)} ${unit}`;
+    }
+
+    if (abs >= 1_000_000) {
+        const unit = language === "en" ? "M" : "tr";
+
+        return `${sign}${formatter.format(abs / 1_000_000)} ${unit}`;
+    }
+
+    if (abs >= 999_950) return `${sign}${formatter.format(abs)}`;
     if (abs >= 1_000) return `${sign}${formatter.format(abs / 1_000)}k`;
 
     return `${sign}${formatter.format(abs)}`;
+}
+
+export function formatCompact(value) {
+    return formatCompactMoney(value);
+}
+
+export function formatDashAmount(value) {
+    return formatCompactMoney(value);
 }
 
 export function money(value, { sign = false } = {}) {

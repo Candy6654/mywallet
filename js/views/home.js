@@ -1,19 +1,17 @@
-import { h, svg, icon, prefs, maskedMoney, daysSince, formatDashAmount } from "../ui.js";
+import { h, svg, icon, prefs, maskedMoney, daysSince, formatCompactMoney } from "../ui.js";
 import { refresh } from "../state.js";
 import { getWallets, getAllBalances } from "../wallets.js";
 import { getTransactions } from "../transactions.js";
 import { t, tRaw, getLanguage } from "../i18n.js";
 import { pageHeader } from "./components.js";
 import { openWalletForm } from "./forms.js";
+import { walletVisual } from "./wallet-visual.js";
 import { formatVND, toDateString, currentMonth, addMonths } from "../utils.js";
 
-const GAUGE_GREEN = "#16A34A";
-const GAUGE_RED = "#DC2626";
-const GAUGE_TRACK = "#E2E8F0";
 const AREA_BLUE = "#3B82F6";
 
 function shownCompact(value, hidden) {
-    return hidden ? "\u2022\u2022\u2022\u2022" : formatDashAmount(value);
+    return hidden ? "\u2022\u2022\u2022\u2022" : formatCompactMoney(value);
 }
 
 function monthHeading(month) {
@@ -126,52 +124,10 @@ function balanceTrend(wallets, transactions) {
     return points;
 }
 
-function halfGauge(income, expense) {
-    const r = 36;
-    const cx = 46;
-    const cy = 46;
-    const d = `M ${cx - r} ${cy} A ${r} ${r} 0 0 0 ${cx + r} ${cy}`;
-    const total = income + expense;
-    const gap = income > 0 && expense > 0 ? 3 : 0;
-    const incomeShare = total ? (income / total) * 100 : 0;
-    const expenseShare = total ? (expense / total) * 100 : 0;
-    const incomeDraw = Math.max(0, incomeShare - gap / 2);
-    const expenseDraw = Math.max(0, expenseShare - gap / 2);
-
-    const arc = extra => svg("path", {
-        d,
-        fill: "none",
-        pathLength: "100",
-        "stroke-linecap": "round",
-        "stroke-width": "9",
-        ...extra
-    });
-
-    return svg(
-        "svg",
-        {
-            viewBox: "0 0 92 54",
-            class: "dash-gauge",
-            role: "img",
-            "aria-label": t("dash.gauge", formatVND(income), formatVND(expense))
-        },
-        arc({ stroke: GAUGE_TRACK }),
-        incomeDraw > 0 ? arc({
-            stroke: GAUGE_GREEN,
-            "stroke-dasharray": `${incomeDraw} ${100 - incomeDraw}`
-        }) : null,
-        expenseDraw > 0 ? arc({
-            stroke: GAUGE_RED,
-            "stroke-dasharray": `${expenseDraw} ${100 - expenseDraw}`,
-            "stroke-dashoffset": String(-(incomeDraw + gap))
-        }) : null
-    );
-}
-
-function metricRow(label, value, hidden, tone) {
+function metricRow(label, value, hidden, tone, isNet = false) {
     return h(
         "div",
-        { class: "dash-metric" },
+        { class: `dash-metric${isNet ? " dash-metric-net" : ""}` },
         h("span", { class: "dash-metric-label" }, label),
         h("span", { class: `dash-metric-value num ${tone}`, title: hidden ? undefined : formatVND(value) }, shownCompact(value, hidden))
     );
@@ -184,25 +140,55 @@ function summaryColumn(month, summary, hidden) {
         "div",
         { class: "dash-compare-col" },
         h("p", { class: "dash-month" }, monthHeading(month)),
-        h(
-            "div",
-            { class: "dash-gauge-row" },
-            halfGauge(summary.income, summary.expense),
-            h(
-                "div",
-                { class: "dash-metrics" },
-                metricRow(t("dash.income"), summary.income, hidden, "dash-pos"),
-                metricRow(t("dash.expense"), summary.expense, hidden, "dash-neg"),
-                metricRow(t("dash.total"), summary.net, hidden, tone)
-            )
+        h("div", { class: "dash-ledger" },
+            metricRow(t("dash.income"), summary.income, hidden, "dash-pos"),
+            metricRow(t("dash.expense"), summary.expense, hidden, "dash-neg"),
+            metricRow(t("dash.net"), summary.net, hidden, tone, true)
         )
     );
 }
 
-function smoothLine(points) {
+function summaryFlow(summary, hidden) {
+    const spentRatio = summary.income > 0 ? summary.expense / summary.income : 0;
+    const spentPercent = summary.income > 0 ? Math.round(spentRatio * 100) : null;
+    const spentWidth = summary.income > 0
+        ? Math.min(100, Math.max(0, spentRatio * 100))
+        : summary.expense > 0 ? 100 : 0;
+    const status = summary.income > 0
+        ? t("dash.spent_ratio", spentPercent)
+        : summary.expense > 0 ? t("dash.no_income_ratio") : t("dash.no_flow");
+    const netText = hidden
+        ? "\u2022\u2022\u2022\u2022"
+        : `${summary.net > 0 ? "+" : ""}${formatCompactMoney(summary.net)}`;
+    const netTone = summary.net > 0 ? "dash-pos" : summary.net < 0 ? "dash-neg" : "dash-muted";
+    const remainingWidth = summary.income > 0 ? 100 - spentWidth : 0;
+    const hasFlow = summary.income > 0 || summary.expense > 0;
+
+    return h("div", { class: "dash-flow" },
+        h("div", {
+            class: `dash-flow-track${hasFlow ? "" : " is-empty"}`,
+            role: "img",
+            "aria-label": summary.income > 0
+                ? t("dash.spent_ratio", spentPercent)
+                : status
+        },
+        h("span", { class: "dash-flow-spent", style: { width: `${spentWidth}%` } }),
+        h("span", { class: "dash-flow-remaining", style: { width: `${remainingWidth}%` } })),
+        h("div", { class: "dash-flow-caption" },
+            h("span", { class: "dash-flow-status" }, status),
+            h("strong", {
+                class: `dash-flow-net num ${netTone}`,
+                title: hidden ? undefined : formatVND(summary.net)
+            }, netText)
+        )
+    );
+}
+
+function smoothLine(points, minY, maxY) {
     if (points.length < 2) return `M ${points[0].x} ${points[0].y}`;
 
     let d = `M ${points[0].x} ${points[0].y}`;
+    const clampY = value => Math.max(minY, Math.min(maxY, value));
 
     for (let i = 0; i < points.length - 1; i++) {
         const p0 = points[i - 1] || points[i];
@@ -210,9 +196,9 @@ function smoothLine(points) {
         const p2 = points[i + 1];
         const p3 = points[i + 2] || p2;
         const c1x = p1.x + (p2.x - p0.x) / 6;
-        const c1y = p1.y + (p2.y - p0.y) / 6;
+        const c1y = clampY(p1.y + (p2.y - p0.y) / 6);
         const c2x = p2.x - (p3.x - p1.x) / 6;
-        const c2y = p2.y - (p3.y - p1.y) / 6;
+        const c2y = clampY(p2.y - (p3.y - p1.y) / 6);
 
         d += ` C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`;
     }
@@ -227,25 +213,23 @@ function areaChart(points) {
     const padTop = 10;
     const padBottom = 8;
     const values = points.map(point => point.balance);
-    let min = Math.min(...values);
-    let max = Math.max(...values);
-
-    if (min === max) {
-        min -= 1;
-        max += 1;
-    }
-
-    const span = max - min;
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const range = max - min;
+    const padding = range > 0 ? range * 0.15 : Math.max(Math.abs(min) * 0.15, 1);
+    const minValue = min - padding;
+    const maxValue = max + padding;
+    const span = maxValue - minValue;
     const innerW = width - padX * 2;
     const innerH = height - padTop - padBottom;
     const coords = points.map((point, index) => ({
         x: padX + (index / (points.length - 1)) * innerW,
-        y: padTop + (1 - (point.balance - min) / span) * innerH
+        y: padTop + (1 - (point.balance - minValue) / span) * innerH
     }));
-    const line = smoothLine(coords);
+    const line = smoothLine(coords, padTop, height - padBottom);
     const first = coords[0];
     const last = coords[coords.length - 1];
-    const baseY = height - 1;
+    const baseY = height - padBottom;
     const area = `${line} L ${last.x} ${baseY} L ${first.x} ${baseY} Z`;
 
     return svg(
@@ -284,7 +268,7 @@ function card(title, iconName, body, extra) {
             h("h2", { class: "dash-card-title" }, icon(iconName, 18), title),
             extra
         ),
-        body
+        h("div", { class: "dash-card-body" }, body)
     );
 }
 
@@ -333,9 +317,12 @@ export async function renderHome() {
         "chart",
         h(
             "div",
-            { class: "dash-compare" },
-            summaryColumn(now, thisMonth, hidden),
-            summaryColumn(previous, lastMonth, hidden)
+            { class: "dash-summary-body" },
+            h("div", { class: "dash-compare" },
+                summaryColumn(now, thisMonth, hidden),
+                summaryColumn(previous, lastMonth, hidden)
+            ),
+            summaryFlow(thisMonth, hidden)
         )
     );
 
@@ -353,7 +340,10 @@ export async function renderHome() {
                     onclick: () => openWalletForm(wallet)
                 },
                 h("span", { class: "dash-account-main" },
-                    h("span", { class: "dash-account-name" }, wallet.name),
+                    h("span", { class: "dash-account-heading" },
+                        walletVisual(wallet, "dash-account-icon"),
+                        h("span", { class: "dash-account-name" }, wallet.name)
+                    ),
                     h("span", { class: "dash-account-sub" }, used ? t("dash.last_used", formatDMY(used)) : t("dash.never_used"))
                 ),
                 h("span", {

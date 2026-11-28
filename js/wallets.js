@@ -10,6 +10,51 @@ import { uid } from "./utils.js";
 
 const MAX_NAME_LENGTH = 50;
 
+export const WALLET_ICON_OPTIONS = [
+    { id: "cash", icon: "banknote", labelKey: "wallet.type_cash" },
+    { id: "momo", icon: "momo", labelKey: "wallet.type_momo" },
+    { id: "bank", icon: "landmark", labelKey: "wallet.type_bank", optionLabelKey: "wallet.option_bank" },
+    { id: "credit", icon: "creditCard", labelKey: "wallet.type_credit" },
+    { id: "wallet", icon: "wallet", labelKey: "wallet.type_wallet", optionLabelKey: "wallet.option_ewallet" },
+    { id: "savings", icon: "piggyBank", labelKey: "wallet.type_savings", optionLabelKey: "wallet.option_savings" },
+    { id: "family", icon: "users", labelKey: "wallet.type_family" },
+    { id: "investment", icon: "trendingUp", labelKey: "wallet.type_investment" }
+];
+
+const WALLET_ICON_IDS = new Set(WALLET_ICON_OPTIONS.map(option => option.id));
+const WALLET_ICON_BY_ID = new Map(WALLET_ICON_OPTIONS.map(option => [option.id, option]));
+
+export function walletIconFromName(name) {
+    const normalized = String(name ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+
+    if (normalized.includes("momo")) return "momo";
+    if (normalized.includes("ngan hang") || normalized.includes("bank")) return "bank";
+    if (normalized.includes("tien mat") || normalized.includes("cash")) return "cash";
+    if (/\bthe\b/.test(normalized) || normalized.includes("card")) return "credit";
+    if (normalized.includes("tiet kiem") || /\bsavings?\b/.test(normalized)) return "savings";
+    if (normalized.includes("quy gia dinh") || /\bfamily\b/.test(normalized)) return "family";
+    if (normalized.includes("dau tu") || /\binvest(?:ment|ing)?\b/.test(normalized)) return "investment";
+
+    return "wallet";
+}
+
+export function getWalletIconInfo(wallet) {
+    const id = WALLET_ICON_IDS.has(wallet?.icon) ? wallet.icon : walletIconFromName(wallet?.name);
+
+    return WALLET_ICON_BY_ID.get(id);
+}
+
+function assertWalletIcon(icon) {
+    if (!WALLET_ICON_IDS.has(icon)) {
+        throw new Error("Biểu tượng ví không hợp lệ.");
+    }
+
+    return icon;
+}
+
 function cleanFields(name, initialBalance) {
     if (typeof name !== "string" || !name.trim()) {
         throw new Error("Tên ví không được để trống.");
@@ -44,7 +89,7 @@ export async function getWallets() {
     return wallets.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-export async function addWallet(name, initialBalance = 0) {
+export async function addWallet(name, initialBalance = 0, icon = walletIconFromName(name)) {
     const fields = cleanFields(name, initialBalance);
     const wallets = await getAll(STORES.WALLETS);
 
@@ -53,6 +98,7 @@ export async function addWallet(name, initialBalance = 0) {
     const wallet = {
         id: uid(),
         ...fields,
+        icon: assertWalletIcon(icon),
         createdAt: new Date().toISOString()
     };
 
@@ -70,11 +116,17 @@ export async function updateWallet(id, changes) {
         changes.name ?? existing.name,
         changes.initialBalance ?? existing.initialBalance
     );
+    const icon = changes.icon === undefined ? existing.icon : assertWalletIcon(changes.icon);
     const wallets = await getAll(STORES.WALLETS);
 
     assertUniqueName(wallets, fields.name, id);
 
-    const wallet = { ...existing, ...fields, updatedAt: new Date().toISOString() };
+    const wallet = {
+        ...existing,
+        ...fields,
+        ...(icon === undefined ? {} : { icon }),
+        updatedAt: new Date().toISOString()
+    };
 
     await saveItem(STORES.WALLETS, wallet);
 
