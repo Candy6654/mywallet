@@ -763,6 +763,14 @@ h1, h2, h3, p { margin: 0; }
 .trend-col:not(.is-current) .bar { opacity: 0.78; }
 .bar.bar-highlight { opacity: 1; box-shadow: 0 0 0 2px color-mix(in srgb, #C2EC5A 55%, transparent); }
 .bars { position: relative; padding-top: 24px; }
+.trend-6 .bar-income { background: #163828; }
+.trend-6 .bar-expense { background: #84CC16; }
+.trend-6 .bar.is-zero { display: none; }
+.trend-6 .bar.bar-highlight { box-shadow: none; }
+.trend-6 .bar-value.is-income,
+.trend-6 .bar-value.is-expense { left: 50%; transform: translateX(-50%); }
+.trend-6 + .chart-key .key-income { background: #163828; }
+.trend-6 + .chart-key .key-expense { background: #84CC16; }
 .bar-value {
     position: absolute;
     z-index: 2;

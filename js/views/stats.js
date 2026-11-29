@@ -53,7 +53,7 @@ function trendChart(rows, { cols = 6 } = {}) {
     const peakRow = peak > 0 ? rows.find(r => r.income === peak || r.expense === peak) : null;
     const peakType = peakRow && peakRow.income === peak ? "income" : "expense";
     const barHeight = value => (value > 0 ? `max(${(value / max) * 100}%, 4px)` : "0");
-    const extraClass = cols === 12 ? " trend-12" : "";
+    const extraClass = cols === 12 ? " trend-12" : " trend-6";
 
     return h(
         "div",
@@ -70,13 +70,13 @@ function trendChart(rows, { cols = 6 } = {}) {
                 },
                 h("div", { class: "bars" },
                     h("span", {
-                        class: `bar bar-income${peak > 0 && row.income === peak ? " bar-highlight" : ""}`,
+                        class: `bar bar-income${cols === 6 && row.income === 0 ? " is-zero" : ""}${peak > 0 && row.income === peak ? " bar-highlight" : ""}`,
                         style: { height: barHeight(row.income) },
                         title: incomeTitle,
                         "aria-label": incomeTitle
                     }),
                     h("span", {
-                        class: `bar bar-expense${peak > 0 && row.expense === peak ? " bar-highlight" : ""}`,
+                        class: `bar bar-expense${cols === 6 && row.expense === 0 ? " is-zero" : ""}${peak > 0 && row.expense === peak ? " bar-highlight" : ""}`,
                         style: { height: barHeight(row.expense) },
                         title: expenseTitle,
                         "aria-label": expenseTitle
