@@ -11,6 +11,7 @@ import {
 } from "../wallets.js";
 import { CATEGORIES, getCategoryName, addTransaction, updateTransaction, removeTransaction } from "../transactions.js";
 import { getBudgets, setBudget, removeBudget } from "../budgets.js";
+import { t } from "../i18n.js";
 import { walletVisual } from "./wallet-visual.js";
 
 /* ---------- Thành phần dùng chung trong form ---------- */
