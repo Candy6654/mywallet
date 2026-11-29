@@ -52,8 +52,6 @@
     --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "SF Pro Text", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-}
-
 /* ---------- Nền tảng ---------- */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -802,7 +800,7 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 .search input::-webkit-search-cancel-button { cursor: pointer; }
 
 .date-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.date-row input { flex: 1 1 150px; width: auto; }
+.date-row input { flex: 1 1 150px; min-width: 0; width: auto; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
@@ -860,17 +858,17 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 .amount-wrap-sm .amount-suffix { font-size: 18px; }
 
 /* Nút cộng nhanh: hình tờ tiền, màu theo mệnh giá thật */
-.notes { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px; overflow-x: visible; scrollbar-width: none; }
+.notes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; min-width: 0; padding: 2px; }
 
 .note {
-    flex: none;
     display: grid;
     place-items: center;
-    min-width: 66px;
+    width: 100%;
+    min-width: 0;
     min-height: 42px;
-    padding: 0 12px 0 10px;
+    padding: 0 5px;
     border: 1px solid color-mix(in srgb, var(--note, var(--muted)) 40%, var(--line));
-    border-left: 9px solid var(--note, var(--muted));
+    border-left: 5px solid var(--note, var(--muted));
     border-radius: 8px;
     background: color-mix(in srgb, var(--note, var(--muted)) 9%, var(--surface));
     font-size: 14px;
@@ -879,7 +877,7 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 }
 .note:active { transform: translateY(1px); }
 
-.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+.cat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; min-width: 0; }
 
 .cat {
     display: grid;
@@ -926,15 +924,39 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 .sheet {
     width: 100%;
     max-width: 560px;
-    max-height: 92dvh;
+    max-height: 90dvh;
     padding: 8px 18px calc(22px + env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
     background: var(--surface);
     border-radius: 24px 24px 0 0;
     outline: none;
     animation: sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+.sheet::-webkit-scrollbar { width: 6px; }
+.sheet::-webkit-scrollbar-thumb { border-radius: 999px; background: color-mix(in srgb, var(--muted) 40%, transparent); }
+.sheet-transaction, .sheet-transaction .sheet-body, .sheet-transaction .tx-form { min-width: 0; max-width: 100%; }
+.sheet-transaction .tx-form { overflow-x: clip; }
+.sheet-transaction .notes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sheet-transaction input, .sheet-transaction select { min-width: 0; font-size: 16px; }
+.sheet-transaction .amount-wrap .amount-input { font-size: 40px; }
+.sheet-transaction .actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 -2px;
+    padding: 10px 2px calc(10px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line-soft);
+    background: var(--surface);
+}
+.sheet-transaction .actions .btn { width: 100%; min-width: 0; min-height: 48px; padding-right: 8px; padding-left: 8px; }
 
 .sheet-grip { width: 40px; height: 4px; margin: 4px auto 6px; border-radius: 2px; background: var(--line); }
 .sheet-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0 12px; }
@@ -1052,9 +1074,19 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 }
 
 @media (min-width: 768px) {
-    .sheet.sheet-transaction { width: 92%; max-width: 600px; }
-    .sheet-transaction .notes { flex-wrap: nowrap; gap: 4px; }
-    .sheet-transaction .note { flex: 1 1 0; min-width: 0; padding-right: 4px; padding-left: 4px; }
+    .sheet.sheet-transaction { width: min(92vw, 600px); max-width: 600px; border-radius: 24px; }
+    .sheet-transaction .cat-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+@media (max-width: 480px) {
+    .sheet.sheet-transaction { width: 100%; max-width: 100%; max-height: 90dvh; padding-right: 14px; padding-left: 14px; border-radius: 22px 22px 0 0; }
+    .sheet-transaction .date-row { gap: 6px; }
+    .sheet-transaction .date-row input { flex: 1 1 120px; }
+    .sheet-transaction .date-row .chip { flex: 1 1 auto; padding-right: 10px; padding-left: 10px; }
+}
+
+@media (max-width: 360px) {
+    .sheet-transaction .cat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (min-width: 900px) {
