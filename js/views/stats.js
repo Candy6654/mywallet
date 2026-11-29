@@ -318,5 +318,5 @@ export async function renderStats() {
         ];
     }
 
-    return h("div", { class: "page" }, pageHeader(t("nav.stats")), ...contentNodes);
+    return h("div", { class: "page stats-page" }, pageHeader(t("nav.stats")), ...contentNodes);
 }
