@@ -358,13 +358,20 @@ function confirmWalletTransactionRemoval(wallet, transactions, otherWallets) {
     return new Promise(resolve => {
         let answered = false;
         let dialog;
+        let selectedAction = "move";
+        let moveCard;
+        let deleteCard;
         const target = h(
             "select",
-            { id: "w-delete-target" },
+            {
+                id: "w-delete-target",
+                onclick: () => selectAction("move"),
+                onchange: () => selectAction("move")
+            },
             otherWallets.map(otherWallet => h("option", { value: otherWallet.id }, otherWallet.name))
         );
         const transferHint = transactions.some(transaction => transaction.type === "transfer")
-            ? h("p", { class: "hint" }, t("w.move_hint", "[Chuyển từ ví đã xóa]"))
+            ? h("p", { class: "hint wallet-delete-transfer-hint" }, t("w.move_hint", "[Chuyển từ ví đã xóa]"))
             : null;
 
         const answer = choice => {
@@ -374,9 +381,86 @@ function confirmWalletTransactionRemoval(wallet, transactions, otherWallets) {
             dialog.close();
         };
 
+        const cancelButton = h("button", {
+            class: "btn wallet-delete-cancel",
+            type: "button",
+            onclick: () => answer(null)
+        }, t("cancel"));
+        const confirmButton = h("button", {
+            class: "btn wallet-delete-submit",
+            type: "button",
+            "aria-live": "polite",
+            onclick: () => answer(selectedAction === "move"
+                ? { action: "move", targetWalletId: target.value }
+                : { action: "delete" })
+        }, t("w.move_button"));
+
+        function selectAction(action) {
+            selectedAction = action;
+            moveCard?.classList.toggle("is-selected", action === "move");
+            deleteCard?.classList.toggle("is-selected", action === "delete");
+            moveRadio.checked = action === "move";
+            deleteRadio.checked = action === "delete";
+            confirmButton.textContent = t(action === "move" ? "w.move_button" : "w.delete_button");
+            confirmButton.classList.toggle("is-danger", action === "delete");
+        }
+
+        const moveRadio = h("input", {
+            class: "wallet-delete-radio",
+            type: "radio",
+            id: "w-delete-action-move",
+            name: "wallet-delete-action",
+            value: "move",
+            checked: true,
+            onchange: () => selectAction("move")
+        });
+        const deleteRadio = h("input", {
+            class: "wallet-delete-radio",
+            type: "radio",
+            id: "w-delete-action-delete",
+            name: "wallet-delete-action",
+            value: "delete",
+            onchange: () => selectAction("delete")
+        });
+        moveCard = h(
+            "div",
+            {
+                class: "wallet-delete-option is-selected",
+                "data-action": "move",
+                onclick: event => {
+                    if (!event.target.closest("select")) selectAction("move");
+                }
+            },
+            h("div", { class: "wallet-delete-option-main" },
+                moveRadio,
+                h("div", { class: "wallet-delete-option-copy" },
+                    h("label", { class: "wallet-delete-option-title", for: "w-delete-action-move" }, t("w.move_all_tx"))
+                )
+            ),
+            h("div", { class: "wallet-delete-option-control" }, field(t("w.move_target"), target, { id: "w-delete-target" })),
+            transferHint
+        );
+        deleteCard = h(
+            "div",
+            {
+                class: "wallet-delete-option",
+                "data-action": "delete",
+                onclick: event => {
+                    if (!event.target.closest("select")) selectAction("delete");
+                }
+            },
+            h("div", { class: "wallet-delete-option-main" },
+                deleteRadio,
+                h("div", { class: "wallet-delete-option-copy" },
+                    h("label", { class: "wallet-delete-option-title", for: "w-delete-action-delete" }, t("w.del_all_tx")),
+                    h("p", { class: "wallet-delete-option-warning" }, t("w.del_warning"))
+                )
+            )
+        );
+
         dialog = openSheet({
             title: t("w.del_title", wallet.name),
-            className: "sheet-small",
+            className: "wallet-delete-sheet",
             onClose: () => {
                 if (answered) return;
                 answered = true;
@@ -384,25 +468,17 @@ function confirmWalletTransactionRemoval(wallet, transactions, otherWallets) {
             },
             body: h(
                 "div",
-                {},
-                h("p", { class: "muted confirm-text" }, t("w.del_tx_message", wallet.name, transactions.length)),
-                field(t("w.move_target"), target, { id: "w-delete-target" }),
-                transferHint,
-                h(
-                    "div",
-                    { class: "actions" },
-                    h("button", { class: "btn btn-secondary", type: "button", onclick: () => answer(null) }, t("cancel")),
-                    h("button", {
-                        class: "btn",
-                        type: "button",
-                        onclick: () => answer({ action: "move", targetWalletId: target.value })
-                    }, t("w.move_all_tx")),
-                    h("button", {
-                        class: "btn btn-danger",
-                        type: "button",
-                        onclick: () => answer({ action: "delete" })
-                    }, t("w.del_all_tx"))
-                )
+                { class: "wallet-delete-dialog" },
+                h("div", { class: "wallet-delete-summary" },
+                    h("p", { class: "muted" }, t("w.del_tx_message", wallet.name)),
+                    h("span", { class: "wallet-delete-count" }, t("w.del_tx_count", transactions.length))
+                ),
+                h("div", {
+                    class: "wallet-delete-options",
+                    role: "radiogroup",
+                    "aria-label": t("w.del_tx_message", wallet.name)
+                }, moveCard, deleteCard),
+                h("div", { class: "wallet-delete-actions" }, cancelButton, confirmButton)
             )
         });
     });

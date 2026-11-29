@@ -989,6 +989,68 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 .sheet-title { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
 .confirm-text { margin-bottom: 18px; }
 
+.wallet-delete-sheet { max-width: 480px; }
+.wallet-delete-dialog { display: grid; gap: 20px; padding-top: 2px; }
+.wallet-delete-summary { display: grid; gap: 10px; }
+.wallet-delete-summary .muted { line-height: 1.5; }
+.wallet-delete-count {
+    justify-self: start;
+    padding: 5px 10px;
+    border: 1px solid #FED7AA;
+    border-radius: 999px;
+    background: #FFF7ED;
+    color: #9A3412;
+    font-size: 12px;
+    font-weight: 700;
+}
+.wallet-delete-options { display: grid; gap: 12px; }
+.wallet-delete-option {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+    padding: 15px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+    cursor: pointer;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+.wallet-delete-option.is-selected[data-action="move"] {
+    border-color: #163828;
+    box-shadow: 0 0 0 1px #163828;
+    background: color-mix(in srgb, #163828 4%, var(--surface));
+}
+.wallet-delete-option.is-selected[data-action="delete"] {
+    border-color: #EF4444;
+    box-shadow: 0 0 0 1px #EF4444;
+    background: color-mix(in srgb, #EF4444 4%, var(--surface));
+}
+.wallet-delete-option-main { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; align-items: start; }
+.wallet-delete-radio { width: 18px; height: 18px; margin: 2px 0 0; accent-color: #163828; cursor: pointer; }
+.wallet-delete-option[data-action="delete"] .wallet-delete-radio { accent-color: #DC2626; }
+.wallet-delete-option-copy { display: grid; gap: 5px; min-width: 0; }
+.wallet-delete-option-title { font-size: 14px; font-weight: 700; line-height: 1.4; cursor: pointer; }
+.wallet-delete-option-warning { margin: 0; color: #B45309; font-size: 12px; line-height: 1.4; }
+.wallet-delete-option-control { display: grid; gap: 6px; margin-left: 32px; }
+.wallet-delete-option-control .field > label { color: var(--muted); font-size: 12px; font-weight: 600; }
+.wallet-delete-option-control select {
+    min-height: 48px;
+    padding: 0 14px;
+    border-radius: 12px;
+    outline: none;
+    box-shadow: none;
+}
+.wallet-delete-option-control select:focus { border-color: #163828; outline: none; box-shadow: none; }
+.wallet-delete-transfer-hint { margin: 0 0 0 32px; font-size: 12px; line-height: 1.45; }
+.wallet-delete-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 2px; }
+.wallet-delete-actions .btn { width: 100%; min-width: 0; min-height: 48px; padding: 0 8px; border-radius: 12px; font-size: 13px; white-space: nowrap; }
+.wallet-delete-cancel { background: #F3F4F6; color: #374151; }
+.wallet-delete-cancel:hover { background: #E5E7EB; filter: none; }
+.wallet-delete-submit { background: #163828; color: #FFFFFF; }
+.wallet-delete-submit:hover { background: #1D4A36; filter: none; }
+.wallet-delete-submit.is-danger { background: #DC2626; color: #FFFFFF; }
+.wallet-delete-submit.is-danger:hover { background: #B91C1C; filter: none; }
+
 .sheet-backdrop.is-closing { opacity: 0; transition: opacity 0.16s; }
 .sheet-backdrop.is-closing .sheet { transform: translateY(24px); transition: transform 0.16s; }
 
