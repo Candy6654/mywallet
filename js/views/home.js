@@ -267,10 +267,10 @@ function areaChart(points) {
     );
 }
 
-function card(title, iconName, body, extra) {
+function card(title, iconName, body, extra, className = "") {
     return h(
         "section",
-        { class: "dash-card" },
+        { class: `dash-card${className ? ` ${className}` : ""}` },
         h("div", { class: "dash-card-head" },
             h("h2", { class: "dash-card-title" }, icon(iconName, 18), title),
             extra
@@ -380,7 +380,9 @@ export async function renderHome() {
                 summaryColumn(previous, lastMonth, hidden)
             ),
             summaryFlow(thisMonth, hidden)
-        )
+        ),
+        undefined,
+        "dash-card-summary"
     );
 
     const accountsCard = card(
@@ -418,29 +420,40 @@ export async function renderHome() {
     const expensesCard = card(
         t("dash.expenses_7d"),
         "bars",
-        h("div", { class: "dash-bars", role: "img", "aria-label": t("dash.expenses_7d") },
+        h("div", {
+            class: "dash-bars",
+            role: "img",
+            "aria-label": `${t("dash.expenses_7d")}: ${days.map(day => `${day.label}: ${hidden ? "••••" : formatVND(day.expense)}`).join("; ")}`
+        },
             days.map(day => {
                 const height = maxExpense > 0 && day.expense > 0
                     ? Math.max(8, Math.round((day.expense / maxExpense) * 100))
                     : 0;
                 const highlighted = maxExpense > 0 &&
                     (day.expense === maxExpense || (day.iso === today && day.expense > 0));
+                const amountTitle = hidden ? undefined : formatVND(day.expense);
 
                 return h("div", { class: "dash-bar-col" },
-                    h("span", {
-                        class: `dash-bar-val num${highlighted ? " is-highlight" : ""}`,
-                        title: hidden ? undefined : formatVND(day.expense)
-                    }, shownCompact(day.expense, hidden)),
-                    h("div", { class: "dash-bar-track" },
+                    h("div", { class: "dash-bar-track", title: amountTitle },
+                        h("span", {
+                            class: `dash-bar-val num${highlighted ? " is-highlight" : ""}`,
+                            style: { bottom: `calc(${height}% + 4px)` },
+                            title: amountTitle
+                        }, shownCompact(day.expense, hidden)),
+                        day.expense === 0 ? h("span", { class: "dash-bar-zero", "aria-hidden": "true" }) : null,
                         h("div", {
                             class: `dash-bar${highlighted ? " is-highlight" : ""}`,
-                            style: { height: `${height}%` }
+                            style: { height: `${height}%` },
+                            title: amountTitle,
+                            "aria-hidden": "true"
                         })
                     ),
-                    h("span", { class: "dash-bar-date num" }, day.label)
+                    h("span", { class: `dash-bar-date num${day.iso === today ? " is-current" : ""}` }, day.label)
                 );
             })
-        )
+        ),
+        undefined,
+        "dash-card-expenses"
     );
 
     const balanceCard = card(
