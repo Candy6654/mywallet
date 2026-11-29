@@ -2,11 +2,11 @@ import {
     h, icon, bubble, toast, prefs, openSheet, confirmDialog,
     bindMoneyInput, getMoney, setMoney, categoryStyle
 } from "../ui.js";
-import { refresh } from "../state.js";
+import { refresh, state } from "../state.js";
 import { STORES, saveItem } from "../database.js";
 import { todayISO, toDateString } from "../utils.js";
 import {
-    getWallets, addWallet, updateWallet, removeWallet,
+    getWallets, getWalletTransactions, addWallet, updateWallet, removeWallet,
     WALLET_ICON_OPTIONS, getWalletIconInfo, walletIconFromName
 } from "../wallets.js";
 import { CATEGORIES, getCategoryName, addTransaction, updateTransaction, removeTransaction } from "../transactions.js";
@@ -354,6 +354,60 @@ export async function openTransactionForm(existing = null, { initialType = "expe
 
 /* ---------- Form ví ---------- */
 
+function confirmWalletTransactionRemoval(wallet, transactions, otherWallets) {
+    return new Promise(resolve => {
+        let answered = false;
+        let dialog;
+        const target = h(
+            "select",
+            { id: "w-delete-target" },
+            otherWallets.map(otherWallet => h("option", { value: otherWallet.id }, otherWallet.name))
+        );
+        const transferHint = transactions.some(transaction => transaction.type === "transfer")
+            ? h("p", { class: "hint" }, t("w.move_hint", "[Chuyển từ ví đã xóa]"))
+            : null;
+
+        const answer = choice => {
+            if (answered) return;
+            answered = true;
+            resolve(choice);
+            dialog.close();
+        };
+
+        dialog = openSheet({
+            title: t("w.del_title", wallet.name),
+            className: "sheet-small",
+            onClose: () => {
+                if (answered) return;
+                answered = true;
+                resolve(null);
+            },
+            body: h(
+                "div",
+                {},
+                h("p", { class: "muted confirm-text" }, t("w.del_tx_message", wallet.name, transactions.length)),
+                field(t("w.move_target"), target, { id: "w-delete-target" }),
+                transferHint,
+                h(
+                    "div",
+                    { class: "actions" },
+                    h("button", { class: "btn btn-secondary", type: "button", onclick: () => answer(null) }, t("cancel")),
+                    h("button", {
+                        class: "btn",
+                        type: "button",
+                        onclick: () => answer({ action: "move", targetWalletId: target.value })
+                    }, t("w.move_all_tx")),
+                    h("button", {
+                        class: "btn btn-danger",
+                        type: "button",
+                        onclick: () => answer({ action: "delete" })
+                    }, t("w.del_all_tx"))
+                )
+            )
+        });
+    });
+}
+
 export function openWalletForm(wallet = null, { first = false } = {}) {
     const nameInput = h("input", {
         id: "w-name",
@@ -420,6 +474,7 @@ export function openWalletForm(wallet = null, { first = false } = {}) {
 
     const error = errorBox();
     let busy = false;
+    let removing = false;
 
     const suggestions = wallet
         ? null
@@ -442,9 +497,72 @@ export function openWalletForm(wallet = null, { first = false } = {}) {
     const actions = h("div", { class: "actions" }, h("button", { class: "btn", type: "submit" }, wallet ? "Lưu thay đổi" : "Tạo ví"));
 
     if (wallet) {
-        actions.append(
-            h("button", { class: "btn btn-danger btn-icon", type: "button", onclick: removeCurrent }, icon("trash", 18), "Xóa ví")
-        );
+        const removeButton = h("button", {
+            class: "btn btn-danger btn-icon",
+            type: "button",
+            onclick: removeCurrent
+        }, icon("trash", 18), "Xóa ví");
+        actions.append(removeButton);
+
+        async function removeCurrent() {
+            if (removing) return;
+            removing = true;
+            removeButton.disabled = true;
+            error.show("");
+
+            let result;
+            let choice;
+
+            try {
+                const wallets = await getWallets();
+
+                if (wallets.length <= 1) throw new Error(t("w.del_last"));
+
+                const transactions = await getWalletTransactions(wallet.id);
+
+                if (transactions.length === 0) {
+                    const confirmed = await confirmDialog({
+                        title: t("w.del_title", wallet.name),
+                        message: t("w.del_empty_confirm", wallet.name),
+                        confirmText: t("w.delete"),
+                        danger: true
+                    });
+
+                    if (!confirmed) return;
+                } else {
+                    choice = await confirmWalletTransactionRemoval(
+                        wallet,
+                        transactions,
+                        wallets.filter(otherWallet => otherWallet.id !== wallet.id)
+                    );
+
+                    if (!choice) return;
+                }
+
+                result = await removeWallet(wallet.id, {
+                    transactionAction: choice?.action,
+                    targetWalletId: choice?.targetWalletId,
+                    expectedTransactionIds: transactions.map(transaction => transaction.id)
+                });
+            } catch (err) {
+                error.show(err.message);
+                return;
+            } finally {
+                removing = false;
+                removeButton.disabled = false;
+            }
+
+            if (state.filters.walletId === wallet.id) state.filters.walletId = "";
+            sheet.close();
+            await refresh();
+
+            const message = choice?.action === "move"
+                ? t("w.moved", result.transactionCount)
+                : result.transactionCount > 0
+                    ? t("w.deleted_tx", result.transactionCount)
+                    : t("w.deleted");
+            toast(message);
+        }
     }
 
     const root = h(
@@ -498,28 +616,6 @@ export function openWalletForm(wallet = null, { first = false } = {}) {
         error.el,
         actions
     );
-
-    async function removeCurrent() {
-        const ok = await confirmDialog({
-            title: `Xóa ví “${wallet.name}”?`,
-            message: "Chỉ xóa được ví chưa có giao dịch nào.",
-            confirmText: "Xóa ví",
-            danger: true
-        });
-
-        if (!ok) return;
-
-        try {
-            await removeWallet(wallet.id);
-        } catch (err) {
-            error.show(err.message);
-            return;
-        }
-
-        sheet.close();
-        await refresh();
-        toast("Đã xóa ví");
-    }
 
     const sheet = openSheet({
         title: first ? "Tạo ví đầu tiên" : wallet ? "Sửa ví" : "Thêm ví",

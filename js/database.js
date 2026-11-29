@@ -67,8 +67,9 @@ export function openDatabase() {
 }
 
 /**
- * Chạy một transaction. `work(tx)` thực hiện các thao tác và có thể trả về một request;
- * kết quả của request đó được trả về SAU KHI transaction hoàn tất (an toàn cho cả đọc lẫn ghi).
+ * Chạy một transaction. `work(tx, abort)` thực hiện các thao tác và có thể trả về một request;
+ * `abort(error)` dùng trong callback bất đồng bộ để hủy transaction và trả lỗi cụ thể.
+ * Kết quả của request (nếu có) được trả về sau khi transaction hoàn tất.
  */
 export async function runTransaction(storeNames, mode, work) {
     const db = await openDatabase();
@@ -76,6 +77,7 @@ export async function runTransaction(storeNames, mode, work) {
     return new Promise((resolve, reject) => {
         let tx;
         let request;
+        let transactionError = null;
 
         try {
             tx = db.transaction(storeNames, mode);
@@ -85,20 +87,25 @@ export async function runTransaction(storeNames, mode, work) {
             return;
         }
 
-        tx.oncomplete = () => resolve(request ? request.result : undefined);
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error || new Error("Giao dịch cơ sở dữ liệu bị hủy."));
-
-        try {
-            request = work(tx);
-        } catch (error) {
-            reject(error);
+        const abort = error => {
+            if (transactionError) return;
+            transactionError = error;
 
             try {
                 tx.abort();
             } catch {
-                // transaction đã kết thúc
+                reject(error);
             }
+        };
+
+        tx.oncomplete = () => resolve(request ? request.result : undefined);
+        tx.onerror = () => reject(transactionError || tx.error);
+        tx.onabort = () => reject(transactionError || tx.error || new Error("Giao dịch cơ sở dữ liệu bị hủy."));
+
+        try {
+            request = work(tx, abort);
+        } catch (error) {
+            abort(error);
         }
     });
 }

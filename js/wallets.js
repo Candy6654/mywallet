@@ -2,9 +2,9 @@ import {
     STORES,
     getAll,
     getById,
+    getAllByIndex,
     saveItem,
-    deleteItem,
-    countByIndex
+    runTransaction
 } from "./database.js";
 import { uid } from "./utils.js";
 
@@ -133,23 +133,150 @@ export async function updateWallet(id, changes) {
     return wallet;
 }
 
-export async function removeWallet(id) {
-    const wallets = await getAll(STORES.WALLETS);
+export async function getWalletTransactions(id) {
+    const query = IDBKeyRange.only(id);
+    const [outgoing, incoming] = await Promise.all([
+        getAllByIndex(STORES.TRANSACTIONS, "walletId", query),
+        getAllByIndex(STORES.TRANSACTIONS, "toWalletId", query)
+    ]);
 
-    if (wallets.length <= 1) {
-        throw new Error("Bạn phải giữ lại ít nhất một ví.");
+    return [...new Map([...outgoing, ...incoming].map(transaction => [transaction.id, transaction])).values()];
+}
+
+function appendDeletedWalletNote(note) {
+    const label = "[Chuyển từ ví đã xóa]";
+    const existing = String(note ?? "").trimEnd();
+    const separator = existing ? " " : "";
+    const available = 200 - label.length - separator.length;
+    const prefix = existing.slice(0, available).trimEnd();
+
+    return `${prefix}${prefix ? " " : ""}${label}`;
+}
+
+function moveTransaction(transaction, deletedWalletId, targetWalletId) {
+    const moved = {
+        ...transaction,
+        note: appendDeletedWalletNote(transaction.note)
+    };
+    const sourceDeleted = transaction.walletId === deletedWalletId;
+    const destinationDeleted = transaction.toWalletId === deletedWalletId;
+    let convertedTransfer = false;
+
+    if (transaction.type === "transfer") {
+        if (sourceDeleted && destinationDeleted) {
+            throw new Error("Không thể chuyển giao dịch có cùng ví gửi và ví nhận.");
+        }
+
+        const remainingWalletId = sourceDeleted ? transaction.toWalletId : transaction.walletId;
+
+        if (remainingWalletId === targetWalletId) {
+            moved.type = sourceDeleted ? "income" : "expense";
+            moved.walletId = targetWalletId;
+            moved.category = sourceDeleted ? "other_income" : "other_expense";
+            delete moved.toWalletId;
+            convertedTransfer = true;
+        } else if (sourceDeleted) {
+            moved.walletId = targetWalletId;
+        } else if (destinationDeleted) {
+            moved.toWalletId = targetWalletId;
+        }
+    } else {
+        if (sourceDeleted) moved.walletId = targetWalletId;
+        if (destinationDeleted) moved.toWalletId = targetWalletId;
     }
 
-    // Dùng index để đếm, không cần tải toàn bộ giao dịch (ví là nguồn hoặc đích chuyển tiền đều tính)
-    const used =
-        await countByIndex(STORES.TRANSACTIONS, "walletId", id) +
-        await countByIndex(STORES.TRANSACTIONS, "toWalletId", id);
+    return { transaction: moved, convertedTransfer };
+}
 
-    if (used > 0) {
-        throw new Error("Ví đang có giao dịch. Hãy xử lý giao dịch trước khi xóa ví.");
-    }
+export async function removeWallet(id, {
+    transactionAction,
+    targetWalletId,
+    expectedTransactionIds
+} = {}) {
+    const result = { transactionCount: 0, convertedTransfers: 0 };
 
-    await deleteItem(STORES.WALLETS, id);
+    await runTransaction(
+        [STORES.WALLETS, STORES.TRANSACTIONS],
+        "readwrite",
+        (tx, abort) => {
+            const walletStore = tx.objectStore(STORES.WALLETS);
+            const transactionStore = tx.objectStore(STORES.TRANSACTIONS);
+            const requests = [
+                walletStore.getAll(),
+                transactionStore.index("walletId").getAll(IDBKeyRange.only(id)),
+                transactionStore.index("toWalletId").getAll(IDBKeyRange.only(id))
+            ];
+            const results = [];
+            let remainingRequests = requests.length;
+
+            const applyRemoval = () => {
+                if (--remainingRequests > 0) return;
+
+                try {
+                    const wallets = results[0];
+                    const relatedTransactions = [
+                        ...new Map([...results[1], ...results[2]].map(transaction => [transaction.id, transaction])).values()
+                    ];
+
+                    if (!wallets.some(wallet => wallet.id === id)) {
+                        throw new Error("Không tìm thấy ví.");
+                    }
+
+                    if (wallets.length <= 1) {
+                        throw new Error("Cần giữ lại ít nhất 1 ví");
+                    }
+
+                    if (expectedTransactionIds) {
+                        const expectedIds = new Set(expectedTransactionIds);
+                        const currentIds = new Set(relatedTransactions.map(transaction => transaction.id));
+
+                        if (expectedIds.size !== currentIds.size || [...expectedIds].some(transactionId => !currentIds.has(transactionId))) {
+                            throw new Error("Giao dịch của ví vừa thay đổi. Hãy xác nhận lại trước khi xóa.");
+                        }
+                    }
+
+                    if (
+                        relatedTransactions.length &&
+                        transactionAction !== "delete" &&
+                        transactionAction !== "move"
+                    ) {
+                        throw new Error("Hãy chọn cách xử lý giao dịch trước khi xóa ví.");
+                    }
+
+                    if (transactionAction === "move") {
+                        if (!targetWalletId || targetWalletId === id || !wallets.some(wallet => wallet.id === targetWalletId)) {
+                            throw new Error("Ví nhận giao dịch không hợp lệ.");
+                        }
+
+                        for (const transaction of relatedTransactions) {
+                            const { transaction: moved, convertedTransfer } = moveTransaction(transaction, id, targetWalletId);
+                            transactionStore.put(moved);
+                            if (convertedTransfer) result.convertedTransfers += 1;
+                        }
+                    } else if (transactionAction === "delete") {
+                        for (const transaction of relatedTransactions) {
+                            transactionStore.delete(transaction.id);
+                        }
+                    }
+
+                    result.transactionCount = relatedTransactions.length;
+                    walletStore.delete(id);
+                } catch (error) {
+                    abort(error);
+                }
+            };
+
+            requests.forEach((request, index) => {
+                request.onsuccess = () => {
+                    results[index] = request.result;
+                    applyRemoval();
+                };
+                request.onerror = () => abort(request.error || new Error("Không thể đọc dữ liệu ví."));
+            });
+        }
+    );
+
+    return result;
 }
 
 /**
