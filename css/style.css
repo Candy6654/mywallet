@@ -686,15 +686,15 @@ h1, h2, h3, .section-title { color: var(--primary-color); }
     z-index: 0;
     inset: 0 0 auto;
     height: 130px;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid #CBD5E1;
     background-image:
-        linear-gradient(to right, var(--line) 50%, transparent 50%),
-        linear-gradient(to right, var(--line) 50%, transparent 50%),
-        linear-gradient(to right, var(--line) 50%, transparent 50%);
+        linear-gradient(to right, #CBD5E1 50%, transparent 50%),
+        linear-gradient(to right, #CBD5E1 50%, transparent 50%),
+        linear-gradient(to right, #CBD5E1 50%, transparent 50%);
     background-repeat: repeat-x;
     background-position: 0 25%, 0 50%, 0 75%;
     background-size: 8px 1px;
-    opacity: 0.75;
+    opacity: 1;
     content: "";
     pointer-events: none;
 }
@@ -706,10 +706,8 @@ h1, h2, h3, .section-title { color: var(--primary-color); }
 .trend-col:not(.is-current) .bar { opacity: 0.78; }
 .bar.bar-highlight { opacity: 1; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-color) 55%, transparent); }
 .bars { position: relative; padding-top: 24px; }
-.trend-6 .bar.is-zero { display: none; }
+.trend-6 .bar.is-zero { visibility: hidden; }
 .trend-6 .bar.bar-highlight { box-shadow: none; }
-.trend-6 .bar-value.is-income,
-.trend-6 .bar-value.is-expense { left: 50%; transform: translateX(-50%); }
 .bar-value {
     position: absolute;
     z-index: 2;
@@ -1628,7 +1626,7 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
     border-radius: 6px 6px 0 0;
     transition: filter 0.15s ease, transform 0.15s ease;
 }
-.dash-bar.is-highlight { background: var(--primary-color); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-color) 65%, transparent); }
+.dash-bar.is-highlight { background: var(--primary-color); }
 .dash-bar-track:hover .dash-bar { filter: brightness(0.92); transform: scaleX(1.08); }
 
 .dash-balance-body { display: grid; gap: 12px; }
