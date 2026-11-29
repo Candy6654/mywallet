@@ -131,7 +131,8 @@ export async function renderCalendar() {
     for (let i = startOffset - 1; i >= 0; i--) {
         cells.push(
             h("div", { class: "cal-cell cal-out-month", "aria-hidden": "true" },
-                h("span", { class: "cal-day-num" }, String(prevMonthDays - i))
+                h("span", { class: "cal-day-num" }, String(prevMonthDays - i)),
+                h("span", { class: "cal-day-amount cal-day-amount-empty" }, "")
             )
         );
     }
@@ -164,7 +165,7 @@ export async function renderCalendar() {
             h("span", { class: "cal-day-num" }, String(day)),
             expense > 0
                 ? h("span", { class: "cal-day-amount num" }, formatCompact(-expense))
-                : null
+                : h("span", { class: "cal-day-amount cal-day-amount-empty", "aria-hidden": "true" }, "")
         );
 
         cells.push(cell);
@@ -176,7 +177,8 @@ export async function renderCalendar() {
     for (let nextDay = 1; nextDay <= trailingCount; nextDay++) {
         cells.push(
             h("div", { class: "cal-cell cal-out-month", "aria-hidden": "true" },
-                h("span", { class: "cal-day-num" }, String(nextDay))
+                h("span", { class: "cal-day-num" }, String(nextDay)),
+                h("span", { class: "cal-day-amount cal-day-amount-empty" }, "")
             )
         );
     }
@@ -188,8 +190,9 @@ export async function renderCalendar() {
 
     return h(
         "div",
-        { class: "page" },
+        { class: "page page-calendar" },
         pageHeader(t("cal.title")),
+        h("p", { class: "cal-subtitle" }, t("cal.subtitle")),
         h("section", { class: "panel" },
             calendarMonthSwitcher(),
             board

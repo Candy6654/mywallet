@@ -163,6 +163,7 @@ const VI = {
 
     // Lịch
     "cal.title": "Lịch chi tiêu",
+    "cal.subtitle": "Quản lý chi tiêu, sống thông minh hơn!",
     "cal.no_tx": "Không có giao dịch trong ngày này",
     "cal.daily_total": "Tổng chi trong ngày",
     "cal.detail_title": "Chi tiết ngày {0}",
@@ -427,6 +428,7 @@ const EN = {
     "set.data_note": "Data stored on this device only.",
 
     "cal.title": "Spending Calendar",
+    "cal.subtitle": "Spend mindfully, live a little smarter!",
     "cal.no_tx": "No transactions on this day",
     "cal.daily_total": "Total spending",
     "cal.detail_title": "Details for {0}",
