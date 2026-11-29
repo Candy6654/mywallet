@@ -4,7 +4,6 @@ import { getWallets } from "../wallets.js";
 import { getTransactions, getCategoryName } from "../transactions.js";
 import { addMonths, currentMonth, todayISO } from "../utils.js";
 import { t, tRaw } from "../i18n.js";
-import { pageHeader } from "./components.js";
 import { openTransactionForm } from "./forms.js";
 
 function calendarMonthSwitcher() {
@@ -191,8 +190,16 @@ export async function renderCalendar() {
     return h(
         "div",
         { class: "page page-calendar" },
-        pageHeader(t("cal.title")),
-        h("p", { class: "cal-subtitle" }, t("cal.subtitle")),
+        h("header", { class: "page-header cal-page-header" },
+            h("div", { class: "cal-heading" },
+                h("span", { class: "cal-mascot", "aria-hidden": "true" }),
+                h("div", { class: "cal-heading-copy" },
+                    h("h1", { class: "page-title" }, t("cal.title")),
+                    h("p", { class: "cal-subtitle" }, t("cal.subtitle"))
+                )
+            ),
+            h("a", { class: "icon-btn cal-settings", href: "#more", "aria-label": t("nav.settings") }, icon("settings"))
+        ),
         h("section", { class: "panel" },
             calendarMonthSwitcher(),
             board

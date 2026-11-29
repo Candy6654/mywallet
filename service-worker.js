@@ -1,5 +1,5 @@
 // Mỗi lần phát hành bản mới (sửa bất kỳ file nào bên dưới) hãy đổi số phiên bản: v1 -> v2 -> v3...
-const CACHE_NAME = "mywallet-v19";
+const CACHE_NAME = "mywallet-v20";
 
 // File BẮT BUỘC có: thiếu 1 file thì cài đặt thất bại (đảm bảo app luôn đủ file để chạy offline)
 const CORE_FILES = [
@@ -35,6 +35,7 @@ const OPTIONAL_FILES = [
     "./icons/icon-192.png",
     "./icons/icon-512.png",
     "./icons/icon-maskable-512.png",
+    "./icons/5f5764c2-13d0-46aa-8300-543bd67e057b.webp",
     "./icons/apple-touch-icon.png",
     "./assets/icons/icon-192.png",
     "./assets/icons/icon-512.png"

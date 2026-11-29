@@ -1164,8 +1164,25 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
     --cal-cream: var(--surface, #FFFEF8);
     --cal-text: #173D30;
 }
+.cal-page-header { align-items: center; }
+.cal-heading { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.cal-mascot {
+    display: block;
+    flex: 0 0 70px;
+    width: 70px;
+    height: 70px;
+    border-radius: 22px;
+    background-color: var(--cal-pastel);
+    background-image: url("../icons/5f5764c2-13d0-46aa-8300-543bd67e057b.webp");
+    background-repeat: no-repeat;
+    background-position: left top;
+    background-size: 300% 200%;
+    filter: drop-shadow(0 3px 4px color-mix(in srgb, var(--cal-primary) 14%, transparent));
+}
+.cal-heading-copy { display: grid; gap: 2px; min-width: 0; }
 .page-calendar .page-title { font-family: "Trebuchet MS", system-ui, sans-serif; color: var(--cal-primary); }
-.cal-subtitle { margin-top: -10px; color: var(--muted); font-size: 13px; }
+.cal-subtitle { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.cal-settings { flex: none; width: 44px; height: 44px; border-radius: 16px; background: var(--cal-cream); box-shadow: 0 3px 10px color-mix(in srgb, var(--cal-primary) 10%, transparent); }
 .page-calendar > .panel { gap: 16px; background: var(--cal-cream); border-radius: 22px; }
 .cal-month-switcher { padding: 6px; border: 1px solid var(--line-soft); border-radius: 18px; background: var(--cal-pastel); }
 .cal-month-switcher .icon-btn { flex: none; width: 42px; height: 42px; border-radius: 14px; background: var(--cal-cream); color: var(--cal-primary); }
@@ -1272,6 +1289,11 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 .cal-empty-day { padding: 24px 0; text-align: center; color: var(--muted); font-size: 14px; }
 
 @media (max-width: 600px) {
+    .cal-heading { gap: 9px; }
+    .cal-mascot { flex-basis: 58px; width: 58px; height: 58px; border-radius: 18px; }
+    .cal-heading-copy .page-title { font-size: 24px; }
+    .cal-subtitle { font-size: 11px; }
+    .cal-settings { width: 40px; height: 40px; }
     .page-calendar > .panel { padding: 14px; }
     .cal-weekdays, .cal-grid { gap: 4px; }
     .cal-weekdays { padding: 5px 2px; }
