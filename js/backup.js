@@ -1,6 +1,7 @@
 import { STORES, getAll, replaceStores } from "./database.js";
 import { TRANSACTION_TYPES, CATEGORIES } from "./transactions.js";
 import { todayISO, monthOf, isValidDate, isValidMonth, isPositiveInt } from "./utils.js";
+import { prefs, applyAppearance, normalizeAppearance, DEFAULT_APPEARANCE } from "./ui.js";
 
 const BACKUP_FORMAT = "mywallet-backup";
 const BACKUP_VERSION = 1;
@@ -16,6 +17,7 @@ export async function exportData() {
         format: BACKUP_FORMAT,
         version: BACKUP_VERSION,
         exportedAt: new Date().toISOString(),
+        appearance: normalizeAppearance(prefs.get("appearance", DEFAULT_APPEARANCE)),
         wallets,
         transactions,
         budgets
@@ -56,6 +58,17 @@ export function validateBackup(data) {
 
     if (!Number.isInteger(data.version) || data.version > BACKUP_VERSION) {
         throw new Error("File sao lưu thuộc phiên bản mới hơn, hãy cập nhật ứng dụng.");
+    }
+
+    if (data.appearance !== undefined) {
+        if (!data.appearance || typeof data.appearance !== "object" || !["default", "custom"].includes(data.appearance.mode)) {
+            throw new Error("Cấu hình giao diện trong file sao lưu không hợp lệ.");
+        }
+        for (const key of ["primary", "accent", "background"]) {
+            if (typeof data.appearance[key] !== "string" || !/^#[\da-f]{6}$/i.test(data.appearance[key])) {
+                throw new Error("Màu giao diện trong file sao lưu không hợp lệ.");
+            }
+        }
     }
 
     for (const key of ["wallets", "transactions", "budgets"]) {
@@ -125,4 +138,10 @@ export async function importData(data) {
         [STORES.TRANSACTIONS]: data.transactions,
         [STORES.BUDGETS]: data.budgets
     });
+
+    if (data.appearance) {
+        const appearance = normalizeAppearance(data.appearance);
+        prefs.set("appearance", appearance);
+        applyAppearance(appearance);
+    }
 }

@@ -21,11 +21,46 @@ export const prefs = {
     }
 };
 
-export function applyTheme(theme) {
-    const root = document.documentElement;
+export const DEFAULT_APPEARANCE = Object.freeze({
+    mode: "default",
+    primary: "#163828",
+    accent: "#A3E635",
+    background: "#F3F6F3"
+});
 
-    if (theme === "light" || theme === "dark") root.dataset.theme = theme;
-    else delete root.dataset.theme;
+export function normalizeAppearance(appearance = {}) {
+    if (!appearance || typeof appearance !== "object") appearance = {};
+    if (appearance.mode !== "custom") return { ...DEFAULT_APPEARANCE };
+    const color = (value, fallback) => /^#[\da-f]{6}$/i.test(value ?? "") ? value.toUpperCase() : fallback;
+    return {
+        mode: "custom",
+        primary: color(appearance.primary, DEFAULT_APPEARANCE.primary),
+        accent: color(appearance.accent, DEFAULT_APPEARANCE.accent),
+        background: color(appearance.background, DEFAULT_APPEARANCE.background)
+    };
+}
+
+function contrastText(hex) {
+    const channels = hex.slice(1).match(/.{2}/g).map(value => parseInt(value, 16) / 255);
+    const luminance = channels.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+        .reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
+    return luminance < 0.179 ? "#FFFFFF" : "#142E20";
+}
+
+export function applyAppearance(value) {
+    const root = document.documentElement;
+    const appearance = normalizeAppearance(value);
+
+    root.style.setProperty("--primary-color", appearance.primary);
+    root.style.setProperty("--accent-color", appearance.accent);
+    root.style.setProperty("--bg-color", appearance.background);
+    root.style.setProperty("--focus", appearance.primary);
+    root.style.setProperty("--primary-ink", contrastText(appearance.primary));
+    root.style.setProperty("--selected-ink", contrastText(appearance.accent));
+    root.style.setProperty("--control-text", contrastText(appearance.primary));
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.content = appearance.background;
+    return appearance;
 }
 
 /* ====================== Tạo phần tử DOM an toàn ====================== */

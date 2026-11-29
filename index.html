@@ -6,9 +6,7 @@
     <title>MyWallet - Quản lý chi tiêu</title>
     <meta name="description" content="Ghi chép thu chi, theo dõi số dư các ví và đặt ngân sách. Dữ liệu lưu ngay trên thiết bị của bạn, dùng được khi không có mạng.">
 
-    <meta name="theme-color" content="#E6F2E2">
-    <meta name="theme-color" content="#E6F2E2" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#0F261A" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#F3F6F3">
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/png" href="./icons/icon-192.png">
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -19,11 +17,27 @@
 
     <link rel="stylesheet" href="./css/style.css">
 
-    <!-- Áp dụng giao diện sáng/tối đã chọn trước khi vẽ trang để không bị nháy màu -->
+    <!-- Khôi phục màu tùy chỉnh trước khi vẽ trang -->
     <script>
         try {
-            var theme = JSON.parse(localStorage.getItem("mywallet.theme"));
-            if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+            var appearance = JSON.parse(localStorage.getItem("mywallet.appearance"));
+            if (appearance && appearance.mode === "custom") {
+                var root = document.documentElement;
+                if (/^#[\da-f]{6}$/i.test(appearance.primary || "")) root.style.setProperty("--primary-color", appearance.primary);
+                if (/^#[\da-f]{6}$/i.test(appearance.accent || "")) root.style.setProperty("--accent-color", appearance.accent);
+                if (/^#[\da-f]{6}$/i.test(appearance.background || "")) root.style.setProperty("--bg-color", appearance.background);
+                var textColor = function (hex) {
+                    var channels = hex.slice(1).match(/.{2}/g).map(function (part) { return parseInt(part, 16) / 255; });
+                    var luminance = channels.map(function (value) { return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4); });
+                    var contrast = luminance[0] * 0.2126 + luminance[1] * 0.7152 + luminance[2] * 0.0722;
+                    return contrast < 0.179 ? "#FFFFFF" : "#142E20";
+                };
+                root.style.setProperty("--primary-ink", textColor(appearance.primary));
+                root.style.setProperty("--selected-ink", textColor(appearance.accent));
+                root.style.setProperty("--control-text", textColor(appearance.primary));
+                document.querySelector('meta[name="theme-color"]').content = appearance.background;
+            }
+            localStorage.removeItem("mywallet.theme");
         } catch (error) { /* bỏ qua */ }
     </script>
 </head>

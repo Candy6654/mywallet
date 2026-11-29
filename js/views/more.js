@@ -1,4 +1,4 @@
-import { h, icon, toast, prefs, applyTheme, confirmDialog, maskedMoney } from "../ui.js";
+import { h, icon, toast, prefs, applyAppearance, normalizeAppearance, DEFAULT_APPEARANCE, confirmDialog, maskedMoney } from "../ui.js";
 import { state, refresh } from "../state.js";
 import { getWallets, getAllBalances, getWalletIconInfo } from "../wallets.js";
 import { downloadBackup, readBackupFile, validateBackup, importData } from "../backup.js";
@@ -10,6 +10,14 @@ import { t, setLanguage, getLanguage } from "../i18n.js";
 const LANGS = [
     ["vi", "Tiếng Việt"],
     ["en", "English"]
+];
+
+const APPEARANCE_PRESETS = [
+    { key: "forest", primary: "#163828", accent: "#A3E635", background: "#F3F6F3" },
+    { key: "blue", primary: "#173B63", accent: "#38BDF8", background: "#F1F7FC" },
+    { key: "purple", primary: "#4C3478", accent: "#C4B5FD", background: "#F7F4FC" },
+    { key: "orange", primary: "#773B16", accent: "#FDBA74", background: "#FFF7ED" },
+    { key: "pink", primary: "#713C58", accent: "#F4B8D1", background: "#FFF5F8" }
 ];
 
 async function restoreFromFile(file) {
@@ -46,14 +54,8 @@ function formatBackupDate(iso) {
 
 export async function renderMore() {
     const [wallets, balances] = await Promise.all([getWallets(), getAllBalances()]);
-    const currentTheme = prefs.get("theme", "auto");
+    let appearance = normalizeAppearance(prefs.get("appearance", DEFAULT_APPEARANCE));
     const currentLang = getLanguage();
-
-    const THEMES = [
-        ["auto", t("set.theme_auto")],
-        ["light", t("set.theme_light")],
-        ["dark", t("set.theme_dark")]
-    ];
 
     // ---- Ví ----
     const walletPanel = h(
@@ -125,24 +127,103 @@ export async function renderMore() {
     );
 
     // ---- Giao diện ----
-    const themeButtons = THEMES.map(([value, label]) =>
+    const appearanceButtons = [
+        ["default", t("set.theme_default")],
+        ["custom", t("set.theme_custom")]
+    ].map(([value, label]) =>
         h("button", {
             class: "seg-btn",
             type: "button",
-            "aria-pressed": String(currentTheme === value),
+            "aria-pressed": String(appearance.mode === value),
             onclick: () => {
-                prefs.set("theme", value);
-                applyTheme(value);
-                themeButtons.forEach((b, i) => b.setAttribute("aria-pressed", String(THEMES[i][0] === value)));
+                appearance = value === "default"
+                    ? { ...DEFAULT_APPEARANCE }
+                    : { ...appearance, mode: "custom" };
+                appearance = applyAppearance(appearance);
+                prefs.set("appearance", appearance);
+                appearanceButtons.forEach((button, i) => button.setAttribute("aria-pressed", String((i === 0 ? "default" : "custom") === appearance.mode)));
+                customizer.hidden = appearance.mode !== "custom";
+                syncAppearanceControls();
             }
         }, label)
     );
+
+    const colorFields = [
+        ["primary", "set.primary_color"],
+        ["accent", "set.accent_color"],
+        ["background", "set.background_color"]
+    ];
+    const colorInputs = {};
+    const syncAppearanceControls = () => {
+        colorFields.forEach(([key]) => { colorInputs[key].value = appearance[key]; });
+        presetButtons.forEach((button, i) => {
+            const preset = APPEARANCE_PRESETS[i];
+            button.setAttribute("aria-pressed", String(preset.primary === appearance.primary && preset.accent === appearance.accent && preset.background === appearance.background));
+        });
+    };
+    const presetButtons = APPEARANCE_PRESETS.map(preset =>
+        h("button", {
+            class: "appearance-preset",
+            type: "button",
+            "aria-pressed": "false",
+            onclick: () => {
+                appearance = applyAppearance({ ...preset, mode: "custom" });
+                prefs.set("appearance", appearance);
+                appearanceButtons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === 1)));
+                customizer.hidden = false;
+                syncAppearanceControls();
+            }
+        },
+            h("span", { class: "appearance-preset-swatches", "aria-hidden": "true" },
+                h("i", { style: { background: preset.primary } }),
+                h("i", { style: { background: preset.accent } }),
+                h("i", { style: { background: preset.background } })
+            ),
+            t(`set.palette_${preset.key}`)
+        )
+    );
+    const colorControls = h("div", { class: "appearance-color-controls" },
+        colorFields.map(([key, labelKey]) => {
+            colorInputs[key] = h("input", {
+                id: `appearance-${key}`,
+                type: "color",
+                value: appearance[key],
+                "aria-label": t(labelKey),
+                oninput: event => {
+                    appearance = applyAppearance({ ...appearance, mode: "custom", [key]: event.target.value });
+                    prefs.set("appearance", appearance);
+                    appearanceButtons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === 1)));
+                    customizer.hidden = false;
+                    syncAppearanceControls();
+                }
+            });
+            return h("label", { class: "appearance-color-field", for: `appearance-${key}` },
+                h("span", {}, t(labelKey)), colorInputs[key]);
+        })
+    );
+    const customizer = h("div", { class: "appearance-customizer", hidden: appearance.mode !== "custom" },
+        h("div", { class: "appearance-preset-grid", role: "group", "aria-label": t("set.palettes") }, ...presetButtons),
+        colorControls,
+        h("button", {
+            class: "btn btn-ghost appearance-reset",
+            type: "button",
+            onclick: () => {
+                appearance = applyAppearance(DEFAULT_APPEARANCE);
+                prefs.set("appearance", appearance);
+                appearanceButtons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === 0)));
+                customizer.hidden = true;
+                syncAppearanceControls();
+            }
+        }, t("set.appearance_reset"))
+    );
+    syncAppearanceControls();
 
     const appearancePanel = h(
         "section",
         { class: "panel" },
         sectionHead(t("set.theme")),
-        h("div", { class: "segmented", role: "group", "aria-label": t("set.theme") }, themeButtons)
+        h("div", { class: "segmented", role: "group", "aria-label": t("set.theme") }, appearanceButtons),
+        customizer
     );
 
     // ---- Ngôn ngữ ----

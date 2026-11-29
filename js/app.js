@@ -1,6 +1,6 @@
 import { openDatabase } from "./database.js";
 import { getWallets } from "./wallets.js";
-import { h, icon, toast, prefs, applyTheme } from "./ui.js";
+import { h, icon, toast, prefs, applyAppearance, DEFAULT_APPEARANCE } from "./ui.js";
 import { state, setRefreshHandler } from "./state.js";
 import { t } from "./i18n.js";
 import { setLanguage } from "./i18n.js";
@@ -147,7 +147,7 @@ async function start() {
     const savedLang = prefs.get("lang", "vi");
     setLanguage(savedLang);
 
-    applyTheme(prefs.get("theme", "auto"));
+    applyAppearance(prefs.get("appearance", DEFAULT_APPEARANCE));
 
     try {
         await openDatabase();
