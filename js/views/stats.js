@@ -52,7 +52,7 @@ function trendChart(rows, { cols = 6 } = {}) {
     const peak = Math.max(0, ...rows.flatMap(r => [r.income, r.expense]));
     const peakRow = peak > 0 ? rows.find(r => r.income === peak || r.expense === peak) : null;
     const peakType = peakRow && peakRow.income === peak ? "income" : "expense";
-    const barHeight = value => (value > 0 ? `max(${(value / max) * 100}%, 4px)` : "0");
+    const barHeight = (value, showZero) => (value > 0 ? `max(${(value / max) * 100}%, 4px)` : showZero ? "6px" : "0");
     const extraClass = cols === 12 ? " trend-12" : " trend-6";
 
     return h(
@@ -68,16 +68,16 @@ function trendChart(rows, { cols = 6 } = {}) {
                     class: "trend-col" + (row.month === state.month ? " is-current" : ""),
                     title: `${incomeTitle}; ${expenseTitle}`
                 },
-                h("div", { class: "bars" },
+                h("div", { class: `bars${cols === 6 ? " bar-pair" : ""}` },
                     h("span", {
                         class: `bar bar-income${cols === 6 && row.income === 0 ? " is-zero" : ""}${peak > 0 && row.income === peak ? " bar-highlight" : ""}`,
-                        style: { height: barHeight(row.income) },
+                        style: { height: barHeight(row.income, cols === 6) },
                         title: incomeTitle,
                         "aria-label": incomeTitle
                     }),
                     h("span", {
                         class: `bar bar-expense${cols === 6 && row.expense === 0 ? " is-zero" : ""}${peak > 0 && row.expense === peak ? " bar-highlight" : ""}`,
-                        style: { height: barHeight(row.expense) },
+                        style: { height: barHeight(row.expense, cols === 6) },
                         title: expenseTitle,
                         "aria-label": expenseTitle
                     }),
