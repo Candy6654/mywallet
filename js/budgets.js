@@ -57,7 +57,9 @@ export async function getBudgetProgress(month) {
 
     return budgets.map(b => {
         const spent = spentByCategory.get(b.category) ?? 0;
-        const percent = Math.round((spent / b.limit) * 100);
+        const percent = b.limit > 0
+            ? Math.round((spent / b.limit) * 100)
+            : spent > 0 ? 100 : 0;
 
         return {
             category: b.category,

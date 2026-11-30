@@ -295,9 +295,12 @@ export function formatDayLabel(dateString) {
 }
 
 export function daysSince(isoString) {
-    if (!isoString) return Infinity;
+    if (typeof isoString !== "string" || !isoString) return Infinity;
 
-    return Math.floor((Date.now() - new Date(isoString).getTime()) / 86400000);
+    const timestamp = Date.parse(isoString);
+    if (!Number.isFinite(timestamp)) return Infinity;
+
+    return Math.floor((Date.now() - timestamp) / 86400000);
 }
 
 /* ====================== Ô nhập tiền ====================== */
@@ -318,6 +321,11 @@ export function getMoney(input) {
 export function bindMoneyInput(input) {
     input.addEventListener("input", () => {
         const raw = input.value.trim().toLowerCase();
+        if (raw.includes("-")) {
+            setMoney(input, getMoney(input));
+            return;
+        }
+
         let value = Number(raw.replace(/\D/g, "")) || 0;
 
         if (/\d\s*k$/.test(raw)) value *= 1000;

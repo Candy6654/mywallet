@@ -3,6 +3,7 @@ import {
     getAll,
     getById,
     getAllByIndex,
+    insertItem,
     saveItem,
     deleteItem
 } from "./database.js";
@@ -10,6 +11,7 @@ import { uid, todayISO, monthOf, isValidDate, isPositiveInt } from "./utils.js";
 import { t } from "./i18n.js";
 
 export const TRANSACTION_TYPES = ["income", "expense", "transfer"];
+export const MAX_TRANSACTION_AMOUNT = 100_000_000_000;
 
 export const CATEGORIES = {
     expense: [
@@ -41,20 +43,28 @@ export function getCategoryName(categoryId) {
 
 // Kiểm tra và chuẩn hóa dữ liệu. Trường `month` được tự sinh từ `date` để truy vấn nhanh bằng index.
 async function validateTransaction(data) {
+    if (!data || typeof data !== "object") {
+        throw new Error("Dữ liệu giao dịch không hợp lệ.");
+    }
+
     if (!TRANSACTION_TYPES.includes(data.type)) {
         throw new Error("Loại giao dịch không hợp lệ.");
     }
 
     const amount = Number(data.amount);
 
-    if (!isPositiveInt(amount)) {
-        throw new Error("Số tiền phải là số nguyên dương (đơn vị: đồng).");
+    if (!isPositiveInt(amount) || amount > MAX_TRANSACTION_AMOUNT) {
+        throw new Error("Số tiền phải là số nguyên dương và không vượt quá 100 tỷ đồng.");
     }
 
     const date = data.date ?? todayISO();
 
     if (!isValidDate(date)) {
         throw new Error("Ngày không hợp lệ.");
+    }
+
+    if (typeof data.walletId !== "string" || !data.walletId) {
+        throw new Error("Hãy chọn ví hợp lệ.");
     }
 
     const wallet = await getById(STORES.WALLETS, data.walletId);
@@ -71,7 +81,7 @@ async function validateTransaction(data) {
     };
 
     if (data.type === "transfer") {
-        if (!data.toWalletId || data.toWalletId === data.walletId) {
+        if (typeof data.toWalletId !== "string" || !data.toWalletId || data.toWalletId === data.walletId) {
             throw new Error("Ví nhận phải khác ví gửi.");
         }
 
@@ -101,7 +111,7 @@ export async function addTransaction(data) {
         createdAt: new Date().toISOString()
     };
 
-    await saveItem(STORES.TRANSACTIONS, transaction);
+    await insertItem(STORES.TRANSACTIONS, transaction);
 
     return transaction;
 }
@@ -147,10 +157,11 @@ export async function getTransactions(filters = {}) {
         (!walletId || t.walletId === walletId || t.toWalletId === walletId) &&
         (!type || t.type === type) &&
         (!category || t.category === category) &&
-        (!search || t.note.toLowerCase().includes(search))
+        (!search || String(t.note ?? "").toLowerCase().includes(search))
     );
 
     return list.sort((a, b) =>
-        b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)
+        b.date.localeCompare(a.date) ||
+        String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? ""))
     );
 }

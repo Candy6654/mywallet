@@ -143,6 +143,14 @@ export async function saveItem(storeName, item) {
     return item;
 }
 
+export async function insertItem(storeName, item) {
+    await runTransaction(storeName, "readwrite", tx =>
+        tx.objectStore(storeName).add(item)
+    );
+
+    return item;
+}
+
 export async function deleteItem(storeName, id) {
     await runTransaction(storeName, "readwrite", tx =>
         tx.objectStore(storeName).delete(id)

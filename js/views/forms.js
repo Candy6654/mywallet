@@ -9,7 +9,7 @@ import {
     getWallets, getWalletTransactions, addWallet, updateWallet, removeWallet,
     WALLET_ICON_OPTIONS, getWalletIconInfo, walletIconFromName
 } from "../wallets.js";
-import { CATEGORIES, getCategoryName, addTransaction, updateTransaction, removeTransaction } from "../transactions.js";
+import { CATEGORIES, MAX_TRANSACTION_AMOUNT, getCategoryName, addTransaction, updateTransaction, removeTransaction } from "../transactions.js";
 import { getBudgets, setBudget, removeBudget } from "../budgets.js";
 import { t } from "../i18n.js";
 import { walletVisual } from "./wallet-visual.js";
@@ -279,6 +279,12 @@ export async function openTransactionForm(existing = null, { initialType = "expe
             return;
         }
 
+        if (amount > MAX_TRANSACTION_AMOUNT) {
+            error.show("Số tiền giao dịch tối đa là 100 tỷ đồng.");
+            amountInput.focus();
+            return;
+        }
+
         if (form.type !== "transfer" && !form.category) {
             error.show("Hãy chọn danh mục cho giao dịch.");
             cats.el.scrollIntoView?.({ block: "center", behavior: "smooth" });
@@ -325,7 +331,14 @@ export async function openTransactionForm(existing = null, { initialType = "expe
         if (busy) return;
 
         busy = true;
-        await removeTransaction(existing.id);
+        try {
+            await removeTransaction(existing.id);
+        } catch (err) {
+            error.show(err.message);
+            busy = false;
+            return;
+        }
+
         sheet.close();
         await refresh();
 
@@ -334,8 +347,12 @@ export async function openTransactionForm(existing = null, { initialType = "expe
             action: {
                 label: "Hoàn tác",
                 onClick: async () => {
-                    await saveItem(STORES.TRANSACTIONS, existing);
-                    await refresh();
+                    try {
+                        await saveItem(STORES.TRANSACTIONS, existing);
+                        await refresh();
+                    } catch (err) {
+                        toast(err.message, { type: "error" });
+                    }
                 }
             }
         });
@@ -667,6 +684,13 @@ export function openWalletForm(wallet = null, { first = false } = {}) {
                     return;
                 }
 
+                if (!wallet) {
+                    nameInput.value = "";
+                    setMoney(balanceInput, 0);
+                    iconExplicit = false;
+                    updateAutoWalletIcon();
+                }
+
                 busy = false;
                 sheet.close();
                 await refresh();
@@ -790,7 +814,13 @@ export async function openBudgetForm({ month, category = null }) {
     );
 
     async function removeCurrent() {
-        await removeBudget(month, existing.category);
+        try {
+            await removeBudget(month, existing.category);
+        } catch (err) {
+            error.show(err.message);
+            return;
+        }
+
         sheet.close();
         await refresh();
         toast("Đã xóa ngân sách");

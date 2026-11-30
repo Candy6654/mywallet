@@ -6,15 +6,10 @@ import { t } from "../i18n.js";
 import { pageHeader, monthSwitcher, transactionRow, emptyState } from "./components.js";
 import { openTransactionForm } from "./forms.js";
 
-const filters = {
-    type: "",
-    walletId: "",
-    keyword: ""
-};
-
 export async function renderHistory() {
     const wallets = await getWallets();
     const walletMap = new Map(wallets.map(w => [w.id, w]));
+    const filters = state.filters;
 
     const TYPE_FILTERS = [
         ["", t("tx.all")],

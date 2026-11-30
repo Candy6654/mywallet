@@ -3,6 +3,7 @@ import {
     getAll,
     getById,
     getAllByIndex,
+    insertItem,
     saveItem,
     runTransaction
 } from "./database.js";
@@ -86,7 +87,7 @@ function assertUniqueName(wallets, name, ignoreId = null) {
 export async function getWallets() {
     const wallets = await getAll(STORES.WALLETS);
 
-    return wallets.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return wallets.sort((a, b) => String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? "")));
 }
 
 export async function addWallet(name, initialBalance = 0, icon = walletIconFromName(name)) {
@@ -95,16 +96,28 @@ export async function addWallet(name, initialBalance = 0, icon = walletIconFromN
 
     assertUniqueName(wallets, fields.name);
 
-    const wallet = {
-        id: uid(),
-        ...fields,
-        icon: assertWalletIcon(icon),
-        createdAt: new Date().toISOString()
-    };
+    const walletIds = new Set(wallets.map(wallet => wallet.id));
 
-    await saveItem(STORES.WALLETS, wallet);
+    for (let attempt = 0; attempt < 5; attempt++) {
+        const id = `wallet_${uid()}`;
+        if (walletIds.has(id)) continue;
 
-    return wallet;
+        const wallet = {
+            id,
+            ...fields,
+            icon: assertWalletIcon(icon),
+            createdAt: new Date().toISOString()
+        };
+
+        try {
+            return await insertItem(STORES.WALLETS, wallet);
+        } catch (error) {
+            if (error?.name !== "ConstraintError") throw error;
+            walletIds.add(id);
+        }
+    }
+
+    throw new Error("Không thể tạo mã ví duy nhất. Vui lòng thử lại.");
 }
 
 export async function updateWallet(id, changes) {
@@ -284,7 +297,14 @@ export async function removeWallet(id, {
  * Thu nhập: +, Chi tiêu: -, Chuyển tiền: trừ ví nguồn, cộng ví đích.
  */
 export function calculateBalances(wallets, transactions) {
-    const balances = new Map(wallets.map(w => [w.id, w.initialBalance]));
+    const balances = new Map(wallets.map(wallet => {
+        const initialBalance = wallet.initialBalance ?? 0;
+        if (!Number.isSafeInteger(initialBalance) || initialBalance < 0) {
+            throw new Error("Số dư ban đầu của ví không hợp lệ.");
+        }
+
+        return [wallet.id, initialBalance];
+    }));
 
     const change = (walletId, delta) => {
         if (balances.has(walletId)) {
@@ -308,12 +328,25 @@ export function calculateBalances(wallets, transactions) {
 
 // Trả về Map<walletId, số dư>
 export async function getAllBalances() {
-    const [wallets, transactions] = await Promise.all([
-        getAll(STORES.WALLETS),
-        getAll(STORES.TRANSACTIONS)
-    ]);
+    const snapshot = await getWalletSnapshot();
 
-    return calculateBalances(wallets, transactions);
+    return snapshot.balances;
+}
+
+export async function getWalletSnapshot() {
+    let wallets;
+    let transactions;
+
+    await runTransaction([STORES.WALLETS, STORES.TRANSACTIONS], "readonly", tx => {
+        const walletRequest = tx.objectStore(STORES.WALLETS).getAll();
+        const transactionRequest = tx.objectStore(STORES.TRANSACTIONS).getAll();
+
+        walletRequest.onsuccess = () => { wallets = walletRequest.result; };
+        transactionRequest.onsuccess = () => { transactions = transactionRequest.result; };
+    });
+
+    wallets.sort((a, b) => String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? "")));
+    return { wallets, transactions, balances: calculateBalances(wallets, transactions) };
 }
 
 export async function getWalletBalance(walletId) {

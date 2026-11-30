@@ -1,7 +1,6 @@
 import { h, svg, icon, prefs, maskedMoney, daysSince, formatCompactMoney } from "../ui.js";
 import { refresh } from "../state.js";
-import { getWallets, getAllBalances } from "../wallets.js";
-import { getTransactions } from "../transactions.js";
+import { getWalletSnapshot } from "../wallets.js";
 import { t, tRaw, getLanguage } from "../i18n.js";
 import { pageHeader } from "./components.js";
 import { openTransactionForm, openWalletForm } from "./forms.js";
@@ -280,11 +279,7 @@ function card(title, iconName, body, extra, className = "") {
 }
 
 export async function renderHome() {
-    const [wallets, balances, transactions] = await Promise.all([
-        getWallets(),
-        getAllBalances(),
-        getTransactions()
-    ]);
+    const { wallets, balances, transactions } = await getWalletSnapshot();
 
     const hidden = prefs.get("hideBalance", false);
     const now = currentMonth();

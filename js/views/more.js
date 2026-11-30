@@ -1,6 +1,6 @@
 import { h, icon, toast, prefs, applyAppearance, normalizeAppearance, DEFAULT_APPEARANCE, confirmDialog, maskedMoney } from "../ui.js";
 import { state, refresh } from "../state.js";
-import { getWallets, getAllBalances, getWalletIconInfo } from "../wallets.js";
+import { getWalletSnapshot, getWalletIconInfo } from "../wallets.js";
 import { downloadBackup, readBackupFile, validateBackup, importData } from "../backup.js";
 import { pageHeader, sectionHead } from "./components.js";
 import { openWalletForm } from "./forms.js";
@@ -44,16 +44,17 @@ async function restoreFromFile(file) {
 }
 
 function formatBackupDate(iso) {
-    if (!iso) return t("set.never_backup");
+    if (typeof iso !== "string" || !iso) return t("set.never_backup");
 
     const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return t("set.never_backup");
     const formatted = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
 
     return t("set.last_backup", formatted);
 }
 
 export async function renderMore() {
-    const [wallets, balances] = await Promise.all([getWallets(), getAllBalances()]);
+    const { wallets, balances } = await getWalletSnapshot();
     let appearance = normalizeAppearance(prefs.get("appearance", DEFAULT_APPEARANCE));
     const currentLang = getLanguage();
 

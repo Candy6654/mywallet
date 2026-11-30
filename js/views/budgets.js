@@ -33,7 +33,9 @@ export async function renderBudgets() {
 
     const totalLimit = progress.reduce((sum, p) => sum + p.limit, 0);
     const totalSpent = progress.reduce((sum, p) => sum + p.spent, 0);
-    const totalPercent = totalLimit ? Math.round((totalSpent / totalLimit) * 100) : 0;
+    const totalPercent = totalLimit > 0
+        ? Math.round((totalSpent / totalLimit) * 100)
+        : totalSpent > 0 ? 100 : 0;
     const totalStatus = totalSpent > totalLimit ? "over" : totalPercent >= 80 ? "warning" : "ok";
 
     const summary = h(
