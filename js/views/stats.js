@@ -72,26 +72,32 @@ function trendChart(rows, { cols = 6 } = {}) {
                     class: `bars${cols === 6 ? " bar-pair" : ""}${cols === 6 && (row.income > 0) !== (row.expense > 0) ? " is-single" : ""}`
                 },
                     row.income > 0
-                        ? h("span", {
-                            class: `bar bar-income${peak > 0 && row.income === peak ? " bar-highlight" : ""}`,
-                            style: { height: barHeight(row.income) },
-                            title: incomeTitle,
-                            "aria-label": incomeTitle
-                        })
+                        ? h("div", {
+                            class: "bar-slot is-income",
+                            style: { height: barHeight(row.income) }
+                        },
+                            h("span", {
+                                class: `bar bar-income${peak > 0 && row.income === peak ? " bar-highlight" : ""}`,
+                                title: incomeTitle,
+                                "aria-label": incomeTitle
+                            }),
+                            h("span", { class: "bar-value is-income num", title: incomeTitle }, formatCompact(row.income))
+                        )
                         : null,
                     row.expense > 0
-                        ? h("span", {
-                            class: `bar bar-expense${peak > 0 && row.expense === peak ? " bar-highlight" : ""}`,
-                            style: { height: barHeight(row.expense) },
-                            title: expenseTitle,
-                            "aria-label": expenseTitle
-                        })
-                        : null,
-                    row === peakRow && peakType === "income"
-                        ? h("span", { class: "bar-value is-income", title: incomeTitle }, formatCompact(row.income))
-                        : null,
-                    row === peakRow && peakType === "expense"
-                        ? h("span", { class: "bar-value is-expense", title: expenseTitle }, formatCompact(row.expense))
+                        ? h("div", {
+                            class: "bar-slot is-expense",
+                            style: { height: barHeight(row.expense) }
+                        },
+                            h("span", {
+                                class: `bar bar-expense${peak > 0 && row.expense === peak ? " bar-highlight" : ""}`,
+                                title: expenseTitle,
+                                "aria-label": expenseTitle
+                            }),
+                            row === peakRow && peakType === "expense"
+                                ? h("span", { class: "bar-value is-expense num", title: expenseTitle }, formatCompact(row.expense))
+                                : null
+                        )
                         : null
                 ),
                 h("span", { class: "trend-label" }, t("stats.month_prefix") + Number(row.month.slice(5))),
