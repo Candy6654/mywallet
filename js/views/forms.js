@@ -509,7 +509,7 @@ export function openWalletForm(wallet = null, { first = false } = {}) {
         autocomplete: "off",
         placeholder: "Ví dụ: Tiền mặt",
         value: wallet?.name ?? (first ? "Tiền mặt" : ""),
-        "data-autofocus": ""
+        ...(first ? {} : { "data-autofocus": "" })
     });
 
     let selectedIcon = wallet
@@ -560,10 +560,16 @@ export function openWalletForm(wallet = null, { first = false } = {}) {
         type: "text",
         inputmode: "numeric",
         autocomplete: "off",
-        placeholder: "0"
+        placeholder: "0",
+        ...(first ? { "data-autofocus": "", autofocus: true } : {})
     });
     bindMoneyInput(balanceInput);
-    setMoney(balanceInput, wallet?.initialBalance ?? 0);
+    if (first) {
+        balanceInput.dataset.value = "0";
+        balanceInput.value = "";
+    } else {
+        setMoney(balanceInput, wallet?.initialBalance ?? 0);
+    }
 
     const error = errorBox();
     let busy = false;
@@ -658,6 +664,18 @@ export function openWalletForm(wallet = null, { first = false } = {}) {
         }
     }
 
+    const nameField = field("Tên ví", nameInput, { id: "w-name" });
+    const balanceField = field(
+        wallet ? "Số dư ban đầu" : "Số dư hiện có",
+        h("div", { class: "amount-wrap amount-wrap-sm" }, balanceInput, h("span", { class: "amount-suffix" }, "₫")),
+        {
+            id: "w-balance",
+            hint: wallet
+                ? "Số dư hiện tại = số dư ban đầu + các giao dịch. Đổi số này sẽ làm đổi số dư hiện tại."
+                : "Số tiền đang có trong ví lúc này."
+        }
+    );
+
     const root = h(
         "form",
         {
@@ -672,12 +690,15 @@ export function openWalletForm(wallet = null, { first = false } = {}) {
                 error.show("");
 
                 try {
+                    const walletName = first && !nameInput.value.trim() ? "Tiền mặt" : nameInput.value;
+                    const walletIcon = first && !iconExplicit && !nameInput.value.trim() ? "cash" : selectedIcon;
+
                     if (wallet) await updateWallet(wallet.id, {
                         name: nameInput.value,
                         initialBalance: getMoney(balanceInput),
                         icon: selectedIcon
                     });
-                    else await addWallet(nameInput.value, getMoney(balanceInput), selectedIcon);
+                    else await addWallet(walletName, getMoney(balanceInput), walletIcon);
                 } catch (err) {
                     error.show(err.message);
                     busy = false;
@@ -700,19 +721,11 @@ export function openWalletForm(wallet = null, { first = false } = {}) {
         first
             ? h("p", { class: "muted" }, "Ví là nơi bạn giữ tiền: tiền mặt, tài khoản ngân hàng, ví điện tử. Bạn có thể thêm ví khác bất cứ lúc nào.")
             : null,
-        field("Tên ví", nameInput, { id: "w-name" }),
+        first ? balanceField : nameField,
+        first ? nameField : null,
         suggestions,
         iconPicker,
-        field(
-            wallet ? "Số dư ban đầu" : "Số dư hiện có",
-            h("div", { class: "amount-wrap amount-wrap-sm" }, balanceInput, h("span", { class: "amount-suffix" }, "₫")),
-            {
-                id: "w-balance",
-                hint: wallet
-                    ? "Số dư hiện tại = số dư ban đầu + các giao dịch. Đổi số này sẽ làm đổi số dư hiện tại."
-                    : "Số tiền đang có trong ví lúc này."
-            }
-        ),
+        first ? null : balanceField,
         error.el,
         actions
     );
@@ -722,6 +735,10 @@ export function openWalletForm(wallet = null, { first = false } = {}) {
         body: root,
         dismissible: !first
     });
+
+    if (first) {
+        requestAnimationFrame(() => balanceInput.focus());
+    }
 
     return sheet;
 }
