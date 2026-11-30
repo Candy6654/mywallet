@@ -13,19 +13,134 @@ function calendarMonthSwitcher() {
     };
 
     const [year, m] = state.month.split("-").map(Number);
+    let pickerYear = year;
+    let outsideHandler;
+    let keyHandler;
 
-    return h(
+    const monthGrid = h("div", {
+        class: "cal-month-picker-grid",
+        role: "group",
+        "aria-label": t("cal.picker_label")
+    });
+    const yearLabel = h("strong", { class: "cal-picker-year" }, String(pickerYear));
+    const picker = h("div", {
+        class: "cal-month-picker",
+        role: "dialog",
+        "aria-label": t("cal.picker_label"),
+        hidden: true
+    });
+
+    function renderMonths() {
+        yearLabel.textContent = String(pickerYear);
+        monthGrid.replaceChildren(
+            ...Array.from({ length: 12 }, (_, index) => {
+                const month = index + 1;
+                const isCurrent = pickerYear === year && month === m;
+
+                return h("button", {
+                    class: `cal-month-option${isCurrent ? " is-current" : ""}`,
+                    type: "button",
+                    "aria-pressed": String(isCurrent),
+                    onclick: () => {
+                        state.month = `${pickerYear}-${String(month).padStart(2, "0")}`;
+                        closePicker();
+                        refresh();
+                    }
+                }, t("cal.month_short", month));
+            })
+        );
+    }
+
+    function closePicker(restoreFocus = false) {
+        if (picker.hidden) return;
+
+        picker.hidden = true;
+        monthButton.setAttribute("aria-expanded", "false");
+        document.removeEventListener("pointerdown", outsideHandler);
+        document.removeEventListener("keydown", keyHandler);
+        window.removeEventListener("hashchange", closeForNavigation);
+
+        if (restoreFocus) monthButton.focus({ preventScroll: true });
+    }
+
+    function closeForNavigation() {
+        closePicker();
+    }
+
+    function openPicker() {
+        if (!picker.hidden) {
+            closePicker();
+            return;
+        }
+
+        pickerYear = Number(state.month.slice(0, 4));
+        renderMonths();
+        picker.hidden = false;
+        monthButton.setAttribute("aria-expanded", "true");
+        outsideHandler = event => {
+            if (!switcher.contains(event.target)) closePicker();
+        };
+        keyHandler = event => {
+            if (event.key === "Escape") {
+                event.stopPropagation();
+                closePicker(true);
+            }
+        };
+        document.addEventListener("pointerdown", outsideHandler);
+        document.addEventListener("keydown", keyHandler);
+        window.addEventListener("hashchange", closeForNavigation);
+    }
+
+    const monthButton = h("button", {
+        class: "month-label",
+        type: "button",
+        title: t("go_current"),
+        "aria-expanded": "false",
+        "aria-haspopup": "dialog",
+        onclick: openPicker
+    },
+        h("span", { class: "cal-month-label-text" }, t("month_label", m, year)),
+        h("span", { class: "cal-picker-caret", "aria-hidden": "true" })
+    );
+    const todayButton = h("button", {
+        class: "cal-picker-today",
+        type: "button",
+        onclick: () => {
+            state.month = currentMonth();
+            closePicker();
+            refresh();
+        }
+    }, t("today"));
+
+    const pickerHeader = h("div", { class: "cal-month-picker-header" },
+        h("button", {
+            class: "cal-year-step",
+            type: "button",
+            "aria-label": t("cal.prev_year"),
+            onclick: () => { pickerYear--; renderMonths(); }
+        }, icon("chevronLeft", 18)),
+        yearLabel,
+        h("button", {
+            class: "cal-year-step",
+            type: "button",
+            "aria-label": t("cal.next_year"),
+            onclick: () => { pickerYear++; renderMonths(); }
+        }, icon("chevronRight", 18)),
+        todayButton
+    );
+    picker.append(pickerHeader, monthGrid);
+    renderMonths();
+
+    const switcher = h(
         "div",
         { class: "month-switcher cal-month-switcher" },
         h("button", { class: "icon-btn", type: "button", "aria-label": t("prev_month"), onclick: () => go(-1) }, icon("chevronLeft")),
-        h("button", {
-            class: "month-label",
-            type: "button",
-            title: t("go_current"),
-            onclick: () => { state.month = currentMonth(); refresh(); }
-        }, t("month_label", m, year)),
-        h("button", { class: "icon-btn", type: "button", "aria-label": t("next_month"), onclick: () => go(1) }, icon("chevronRight"))
+        monthButton,
+        h("button", { class: "icon-btn", type: "button", "aria-label": t("next_month"), onclick: () => go(1) }, icon("chevronRight")),
+        picker
     );
+
+    return switcher;
 }
 
 export async function renderCalendar() {

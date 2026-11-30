@@ -272,6 +272,10 @@ const VI = {
     "prev_month": "Tháng trước",
     "next_month": "Tháng sau",
     "go_current": "Về tháng hiện tại",
+    "cal.picker_label": "Chọn tháng và năm",
+    "cal.month_short": "Thg {0}",
+    "cal.prev_year": "Năm trước",
+    "cal.next_year": "Năm sau",
     "weekdays_short": ["T2", "T3", "T4", "T5", "T6", "T7", "CN"],
     "weekdays": ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"],
 };
@@ -532,6 +536,10 @@ const EN = {
     "prev_month": "Previous month",
     "next_month": "Next month",
     "go_current": "Go to current month",
+    "cal.picker_label": "Choose month and year",
+    "cal.month_short": "M{0}",
+    "cal.prev_year": "Previous year",
+    "cal.next_year": "Next year",
     "weekdays_short": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     "weekdays": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
 };
