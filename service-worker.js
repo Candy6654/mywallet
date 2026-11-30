@@ -1,5 +1,5 @@
 // Mỗi lần phát hành bản mới (sửa bất kỳ file nào bên dưới) hãy đổi số phiên bản: v1 -> v2 -> v3...
-const CACHE_NAME = "mywallet-v22";
+const CACHE_NAME = "mywallet-v23";
 
 // File BẮT BUỘC có: thiếu 1 file thì cài đặt thất bại (đảm bảo app luôn đủ file để chạy offline)
 const CORE_FILES = [

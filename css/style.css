@@ -699,15 +699,16 @@ h1, h2, h3, .section-title { color: var(--primary-color); }
 }
 .trend-col { position: relative; z-index: 1; display: grid; align-items: center; justify-items: center; gap: 4px; min-width: 0; text-align: center; }
 .bars { display: flex; align-items: flex-end; justify-content: center; gap: 3px; width: 100%; height: 130px; }
-.trend-6 .bar-pair { gap: 5px; }
-.trend-6 .bar { width: clamp(14px, 30%, 28px); max-width: 28px; }
+.trend-6 .bar-pair { gap: 6px; }
+.trend-6 .bar { flex: 0 0 32px; width: 32px; max-width: 34px; }
 .trend-6 .bar-value {
-    max-width: calc(100% - clamp(14px, 30%, 28px) - 5px);
+    max-width: calc(100% - 24px);
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.trend-6 .bar-value.is-income { left: calc(50% - clamp(7px, 15%, 14px) - 2.5px); }
-.trend-6 .bar-value.is-expense { left: calc(50% + clamp(7px, 15%, 14px) + 2.5px); }
+.trend-6 .bar-value.is-income { left: calc(50% - 19px); }
+.trend-6 .bar-value.is-expense { left: calc(50% + 19px); }
+.trend-6 .bars.is-single .bar-value { left: 50%; max-width: 100%; }
 .bar {
     display: block;
     width: clamp(16px, 32%, 34px);
@@ -722,7 +723,6 @@ h1, h2, h3, .section-title { color: var(--primary-color); }
 .trend-col:not(.is-current) .bar { opacity: 0.78; }
 .bar.bar-highlight { opacity: 1; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-color) 55%, transparent); }
 .bars { position: relative; padding-top: 24px; }
-.trend-6 .bar.is-zero { height: 6px; border-radius: 4px; background: #DCE8DA; }
 .trend-6 .bar.bar-highlight { box-shadow: none; }
 .bar-value {
     position: absolute;
@@ -1774,7 +1774,6 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
         background: #1D3F2D;
         color: #E8F3E5;
     }
-    .trend-6 .bar.is-zero { background: rgba(232, 243, 229, 0.14); }
     .dash-bar,
     .dash-bar.is-highlight { background: linear-gradient(180deg, #4ADE80 0%, #228B54 100%); }
     .dash-bar-zero { background: rgba(232, 243, 229, 0.12); }
@@ -1786,6 +1785,10 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
     .trend:not(.trend-12) { column-gap: 3px; }
     .trend:not(.trend-12) .bar-value { padding: 2px 5px; font-size: 10px; }
     .trend-12 .bar-value { padding: 2px 5px; font-size: 10px; }
+    .trend-6 { column-gap: 4px; }
+    .trend-6 .bar { flex-basis: 18px; width: 18px; }
+    .trend-6 .bar-value.is-income { left: calc(50% - 12px); }
+    .trend-6 .bar-value.is-expense { left: calc(50% + 12px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
