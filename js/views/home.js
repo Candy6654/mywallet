@@ -5,7 +5,7 @@ import { t, tRaw, getLanguage } from "../i18n.js";
 import { pageHeader } from "./components.js";
 import { openTransactionForm, openWalletForm } from "./forms.js";
 import { walletVisual } from "./wallet-visual.js";
-import { formatVND, toDateString, currentMonth, addMonths } from "../utils.js";
+import { formatVND, toDateString, currentMonth, addMonths, isValidDate, isValidMonth, monthOf } from "../utils.js";
 
 function percentageLabel(value) {
     const rounded = Math.round(value * 10) / 10;
@@ -103,17 +103,36 @@ function last7Days(transactions) {
 
 /* Số dư cuối mỗi tháng, 8 tháng gần nhất. Chuyển khoản không đổi tổng. */
 function balanceTrend(wallets, transactions) {
-    const base = wallets.reduce((sum, wallet) => sum + (Number(wallet.initialBalance) || 0), 0);
+    const end = currentMonth();
+    const start = addMonths(end, -7);
+    const initialByMonth = new Map();
+    let running = 0;
+
+    for (const wallet of wallets) {
+        const initialBalance = Number(wallet.initialBalance) || 0;
+        const createdAt = typeof wallet.createdAt === "string" ? new Date(wallet.createdAt) : null;
+        const createdMonth = createdAt && Number.isFinite(createdAt.getTime())
+            ? `${createdAt.getFullYear()}-${String(createdAt.getMonth() + 1).padStart(2, "0")}`
+            : "";
+
+        if (isValidMonth(createdMonth) && createdMonth >= start) {
+            initialByMonth.set(createdMonth, (initialByMonth.get(createdMonth) ?? 0) + initialBalance);
+        } else if (!isValidMonth(createdMonth) || createdMonth < start) {
+            running += initialBalance;
+        }
+    }
+
     const byMonth = new Map();
 
     for (const tx of transactions) {
-        if (tx.type === "income") byMonth.set(tx.month, (byMonth.get(tx.month) ?? 0) + tx.amount);
-        else if (tx.type === "expense") byMonth.set(tx.month, (byMonth.get(tx.month) ?? 0) - tx.amount);
-    }
+        if (tx.type !== "income" && tx.type !== "expense") continue;
 
-    const end = currentMonth();
-    const start = addMonths(end, -7);
-    let running = base;
+        const month = isValidDate(tx.date) ? monthOf(tx.date) : tx.month;
+        if (!isValidMonth(month)) continue;
+
+        const sign = tx.type === "income" ? 1 : -1;
+        byMonth.set(month, (byMonth.get(month) ?? 0) + sign * tx.amount);
+    }
 
     for (const [month, net] of byMonth) {
         if (month < start) running += net;
@@ -123,6 +142,7 @@ function balanceTrend(wallets, transactions) {
 
     for (let i = 0; i < 8; i++) {
         const month = addMonths(start, i);
+        running += initialByMonth.get(month) ?? 0;
         running += byMonth.get(month) ?? 0;
         points.push({ month, balance: running });
     }

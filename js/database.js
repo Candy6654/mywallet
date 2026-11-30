@@ -1,5 +1,7 @@
+import { isValidDate, monthOf } from "./utils.js";
+
 export const DB_NAME = "MyWalletDB";
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 export const STORES = {
     WALLETS: "wallets",
@@ -37,6 +39,39 @@ export function openDatabase() {
                     keyPath: "id"
                 });
                 budgets.createIndex("month", "month");
+            }
+
+            if (event.oldVersion < 2) {
+                const transactions = request.transaction.objectStore(STORES.TRANSACTIONS);
+                const cursorRequest = transactions.openCursor();
+
+                cursorRequest.onsuccess = () => {
+                    const cursor = cursorRequest.result;
+                    if (!cursor) return;
+
+                    const transaction = cursor.value;
+                    let changed = false;
+
+                    if (isValidDate(transaction.date)) {
+                        const month = monthOf(transaction.date);
+                        if (transaction.month !== month) {
+                            transaction.month = month;
+                            changed = true;
+                        }
+                        if (typeof transaction.createdAt !== "string" || !transaction.createdAt) {
+                            transaction.createdAt = `${transaction.date}T00:00:00.000Z`;
+                            changed = true;
+                        }
+                    }
+
+                    if (typeof transaction.note !== "string") {
+                        transaction.note = "";
+                        changed = true;
+                    }
+
+                    if (changed) cursor.update(transaction);
+                    cursor.continue();
+                };
             }
         };
 
