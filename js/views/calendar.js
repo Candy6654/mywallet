@@ -5,6 +5,7 @@ import { getTransactions, getCategoryName } from "../transactions.js";
 import { addMonths, currentMonth, todayISO } from "../utils.js";
 import { t, tRaw } from "../i18n.js";
 import { openTransactionForm } from "./forms.js";
+import { helpButton } from "./guide.js";
 
 function calendarMonthSwitcher() {
     const go = delta => {
@@ -313,7 +314,10 @@ export async function renderCalendar() {
                     h("p", { class: "cal-subtitle" }, t("cal.subtitle"))
                 )
             ),
-            h("a", { class: "icon-btn cal-settings", href: "#more", "aria-label": t("nav.settings") }, icon("settings"))
+            h("div", { class: "page-header-actions" },
+                helpButton(),
+                h("a", { class: "icon-btn cal-settings", href: "#more", "aria-label": t("nav.settings") }, icon("settings"))
+            )
         ),
         h("section", { class: "panel" },
             calendarMonthSwitcher(),

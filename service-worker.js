@@ -1,5 +1,5 @@
 // Mỗi lần phát hành bản mới (sửa bất kỳ file nào bên dưới) hãy đổi số phiên bản: v1 -> v2 -> v3...
-const CACHE_NAME = "mywallet-v29";
+const CACHE_NAME = "mywallet-v30";
 
 // File BẮT BUỘC có: thiếu 1 file thì cài đặt thất bại (đảm bảo app luôn đủ file để chạy offline)
 const CORE_FILES = [
@@ -27,7 +27,8 @@ const CORE_FILES = [
     "./js/views/forms.js",
     "./js/views/wallet-visual.js",
     "./js/i18n.js",
-    "./js/views/calendar.js"
+    "./js/views/calendar.js",
+    "./js/views/guide.js"
 ];
 
 // File TÙY CHỌN (icon...): thiếu cũng không làm hỏng việc cài đặt

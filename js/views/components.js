@@ -4,15 +4,21 @@ import { addMonths, currentMonth } from "../utils.js";
 import { getCategoryName } from "../transactions.js";
 import { t } from "../i18n.js";
 import { openTransactionForm } from "./forms.js";
+import { helpButton } from "./guide.js";
 
 export function pageHeader(title, { showSettings = true } = {}) {
     return h(
         "header",
         { class: "page-header" },
         h("h1", { class: "page-title" }, title),
-        showSettings
-            ? h("a", { class: "icon-btn", href: "#more", "aria-label": t("nav.settings") }, icon("settings"))
-            : null
+        h(
+            "div",
+            { class: "page-header-actions" },
+            helpButton(),
+            showSettings
+                ? h("a", { class: "icon-btn", href: "#more", "aria-label": t("nav.settings") }, icon("settings"))
+                : null
+        )
     );
 }
 

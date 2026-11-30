@@ -4,6 +4,7 @@ import { getWalletSnapshot, getWalletIconInfo } from "../wallets.js";
 import { downloadBackup, readBackupFile, validateBackup, importData } from "../backup.js";
 import { pageHeader, sectionHead } from "./components.js";
 import { openWalletForm } from "./forms.js";
+import { openUserGuide } from "./guide.js";
 import { walletVisual } from "./wallet-visual.js";
 import { t, setLanguage, getLanguage } from "../i18n.js";
 
@@ -57,6 +58,24 @@ export async function renderMore() {
     const { wallets, balances } = await getWalletSnapshot();
     let appearance = normalizeAppearance(prefs.get("appearance", DEFAULT_APPEARANCE));
     const currentLang = getLanguage();
+
+    // ---- Hướng dẫn sử dụng ----
+    const guidePanel = h(
+        "section",
+        { class: "panel guide-settings-panel" },
+        h("button", {
+            class: "guide-entry-btn",
+            type: "button",
+            onclick: () => openUserGuide()
+        },
+            h("span", { class: "guide-entry-icon", "aria-hidden": "true" }, icon("catEducation", 20)),
+            h("span", { class: "guide-entry-copy" },
+                h("span", { class: "guide-entry-title" }, "Hướng dẫn sử dụng MyWallet"),
+                h("span", { class: "guide-entry-desc" }, "Xem cách quản lý ví, ghi chép thu chi và sao lưu dữ liệu")
+            ),
+            h("span", { class: "guide-entry-arrow", "aria-hidden": "true" }, icon("chevronRight", 18))
+        )
+    );
 
     // ---- Ví ----
     const walletPanel = h(
@@ -281,6 +300,7 @@ export async function renderMore() {
         "div",
         { class: "page" },
         pageHeader(t("nav.settings"), { showSettings: false }),
+        guidePanel,
         walletPanel,
         backupPanel,
         appearancePanel,
