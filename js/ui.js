@@ -414,11 +414,53 @@ document.addEventListener("keydown", event => {
     }
 });
 
+const modalBackStack = [];
+let handlingPopState = false;
+
+window.addEventListener("popstate", () => {
+    if (handlingPopState || modalBackStack.length === 0) return;
+
+    handlingPopState = true;
+    const topClose = modalBackStack.pop();
+    try {
+        topClose?.(true);
+    } finally {
+        handlingPopState = false;
+    }
+
+    if (modalBackStack.length > 0 && !history.state?.modalOpen) {
+        history.pushState({ ...(history.state || {}), modalOpen: true }, "");
+    }
+});
+
+export function registerModalBack(closeFn) {
+    modalBackStack.push(closeFn);
+
+    if (!history.state?.modalOpen) {
+        history.pushState({ ...(history.state || {}), modalOpen: true }, "");
+    }
+
+    let cleaned = false;
+
+    return (fromPopState = false) => {
+        if (cleaned) return;
+        cleaned = true;
+
+        const idx = modalBackStack.indexOf(closeFn);
+        if (idx >= 0) modalBackStack.splice(idx, 1);
+
+        if (!fromPopState && modalBackStack.length === 0 && history.state?.modalOpen) {
+            history.back();
+        }
+    };
+}
+
 export function openSheet({ title, body, dismissible = true, className = "", onClose }) {
     const root = document.getElementById("sheet-root");
     const previouslyFocused = document.activeElement;
     const titleId = "sheet-title-" + Math.random().toString(36).slice(2, 8);
     let closed = false;
+    let releaseBack = null;
 
     const panel = h(
         "div",
@@ -451,12 +493,14 @@ export function openSheet({ title, body, dismissible = true, className = "", onC
     const api = {
         panel,
         dismissible,
-        close(result) {
+        close(result, { fromPopState = false } = {}) {
             if (closed) return;
             closed = true;
 
             const index = sheetStack.indexOf(api);
             if (index >= 0) sheetStack.splice(index, 1);
+
+            releaseBack?.(fromPopState);
 
             backdrop.classList.add("is-closing");
             setTimeout(() => backdrop.remove(), 160);
@@ -468,6 +512,10 @@ export function openSheet({ title, body, dismissible = true, className = "", onC
             onClose?.(result);
         }
     };
+
+    if (dismissible) {
+        releaseBack = registerModalBack(fromPopState => api.close(undefined, { fromPopState }));
+    }
 
     sheetStack.push(api);
     document.body.classList.add("no-scroll");

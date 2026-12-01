@@ -1,4 +1,4 @@
-import { h, icon } from "../ui.js";
+import { h, icon, registerModalBack } from "../ui.js";
 
 const GUIDE_FILTERS = [
     { id: "all", label: "Tất cả" },
@@ -186,13 +186,13 @@ export function openUserGuide() {
         class: "guide-close-icon",
         type: "button",
         "aria-label": "Đóng hướng dẫn",
-        onclick: close
+        onclick: () => close(false)
     }, icon("x", 18));
 
     const closeBtnFooter = h("button", {
         class: "guide-done-btn",
         type: "button",
-        onclick: close
+        onclick: () => close(false)
     }, "Đã hiểu");
 
     const modal = h("section", {
@@ -228,14 +228,20 @@ export function openUserGuide() {
         }
     }, modal);
 
+    let closed = false;
+    const releaseBack = registerModalBack(fromPopState => close(fromPopState));
+
     function onKeyDown(event) {
         if (event.key === "Escape") {
             event.preventDefault();
-            close();
+            close(false);
         }
     }
 
-    function close() {
+    function close(fromPopState = false) {
+        if (closed) return;
+        closed = true;
+        releaseBack(fromPopState);
         document.removeEventListener("keydown", onKeyDown);
         document.body.classList.remove("no-scroll");
         backdrop.remove();
