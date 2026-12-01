@@ -16,7 +16,7 @@ export function pageHeader(title, { showSettings = true } = {}) {
             { class: "page-header-actions" },
             helpButton(),
             showSettings
-                ? h("a", { class: "icon-btn", href: "#more", "aria-label": t("nav.settings") }, icon("settings"))
+                ? h("a", { class: "header-action-btn", href: "#more", "aria-label": t("nav.settings") }, icon("settings", 20))
                 : null
         )
     );

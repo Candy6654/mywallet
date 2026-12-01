@@ -1206,7 +1206,6 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 .cal-heading-copy { display: grid; gap: 2px; min-width: 0; }
 .page-calendar .page-title { font-family: "Trebuchet MS", system-ui, sans-serif; color: var(--cal-primary); }
 .cal-subtitle { color: var(--muted); font-size: 13px; line-height: 1.35; }
-.cal-settings { flex: none; width: 44px; height: 44px; border-radius: 16px; background: var(--cal-cream); box-shadow: 0 3px 10px color-mix(in srgb, var(--cal-primary) 10%, transparent); }
 .page-calendar > .panel { gap: 16px; background: var(--cal-cream); border-radius: 22px; }
 .cal-month-switcher { position: relative; z-index: 5; padding: 6px; border: 1px solid var(--line-soft); border-radius: 18px; background: var(--cal-pastel); }
 .cal-month-switcher .icon-btn { flex: none; width: 42px; height: 42px; border-radius: 14px; background: var(--cal-cream); color: var(--cal-primary); }
@@ -1344,7 +1343,6 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
     .cal-mascot { flex-basis: 58px; width: 58px; height: 58px; border-radius: 18px; }
     .cal-heading-copy .page-title { font-size: 24px; }
     .cal-subtitle { font-size: 11px; }
-    .cal-settings { width: 40px; height: 40px; }
     .page-calendar > .panel { padding: 14px; }
     .cal-weekdays, .cal-grid { gap: 4px; }
     .cal-weekdays { padding: 5px 2px; }
@@ -1902,33 +1900,47 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
    ================================================================ */
 
 .page-header-actions {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 10px;
     flex: none;
 }
 
-.help-icon-btn {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
+.header-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
     border-radius: 50%;
-    border: 1px solid #C8D9C5;
+    border: 1px solid #DCE7DA;
     background: #FFFFFF;
     color: #183D2A;
+    box-shadow: 0 2px 6px rgba(15, 36, 25, 0.04);
     font-size: 16px;
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1;
-    transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
 }
 
-.help-icon-btn:hover {
-    background: #EAF3E7;
-    border-color: #88C932;
+.header-action-btn svg {
+    width: 20px;
+    height: 20px;
+    display: block;
 }
 
-.help-icon-btn:active {
+.header-action-btn:hover {
+    background: #F2F7F1;
+    border-color: #B8CCB5;
+}
+
+.header-action-btn:active {
     transform: scale(0.95);
 }
 
@@ -2371,14 +2383,14 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 }
 
 @media (prefers-color-scheme: dark) {
-    .help-icon-btn {
-        border-color: #2D5A42;
-        background: #152E21;
+    .header-action-btn {
+        background: #162E22;
+        border-color: #2A4D3A;
         color: #E8F3E5;
     }
-    .help-icon-btn:hover {
-        background: #1F412F;
-        border-color: #C2EC5A;
+    .header-action-btn:hover {
+        background: #1F3F2F;
+        border-color: #3D6B52;
     }
     .guide-entry-btn:hover {
         background: rgba(194, 236, 90, 0.08);

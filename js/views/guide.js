@@ -251,7 +251,7 @@ export function openUserGuide() {
 
 export function helpButton() {
     return h("button", {
-        class: "help-icon-btn",
+        class: "header-action-btn",
         type: "button",
         "aria-label": "Hướng dẫn sử dụng MyWallet",
         title: "Hướng dẫn sử dụng",

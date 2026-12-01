@@ -316,7 +316,7 @@ export async function renderCalendar() {
             ),
             h("div", { class: "page-header-actions" },
                 helpButton(),
-                h("a", { class: "icon-btn cal-settings", href: "#more", "aria-label": t("nav.settings") }, icon("settings"))
+                h("a", { class: "header-action-btn", href: "#more", "aria-label": t("nav.settings") }, icon("settings", 20))
             )
         ),
         h("section", { class: "panel" },
