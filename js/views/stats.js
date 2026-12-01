@@ -50,8 +50,6 @@ function donutChart(summary) {
 function trendChart(rows, { cols = 6 } = {}) {
     const max = Math.max(1, ...rows.flatMap(r => [r.income, r.expense]));
     const peak = Math.max(0, ...rows.flatMap(r => [r.income, r.expense]));
-    const peakRow = peak > 0 ? rows.find(r => r.income === peak || r.expense === peak) : null;
-    const peakType = peakRow && peakRow.income === peak ? "income" : "expense";
     const barHeight = value => (value > 0 ? `max(${(value / max) * 100}%, 4px)` : "0");
     const extraClass = cols === 12 ? " trend-12" : " trend-6";
 
@@ -94,9 +92,7 @@ function trendChart(rows, { cols = 6 } = {}) {
                                 title: expenseTitle,
                                 "aria-label": expenseTitle
                             }),
-                            row === peakRow && peakType === "expense"
-                                ? h("span", { class: "bar-value is-expense num", title: expenseTitle }, formatCompact(row.expense))
-                                : null
+                            h("span", { class: "bar-value is-expense num", title: expenseTitle }, formatCompact(row.expense))
                         )
                         : null
                 ),
@@ -126,8 +122,6 @@ async function renderYearlyView() {
     const ys = await getYearlySummary(year);
 
     const savingsRate = ys.income > 0 ? Math.round((ys.net / ys.income) * 100) : 0;
-    const netColor = ys.net >= 0 ? "var(--income,#16a34a)" : "var(--expense,#dc2626)";
-
     // 3 KPI cards
     const kpiGrid = h("div", { class: "year-kpi" },
         h("div", { class: "year-kpi-card" },
@@ -140,7 +134,7 @@ async function renderYearlyView() {
         ),
         h("div", { class: "year-kpi-card" },
             h("span", { class: "year-kpi-label" }, `${t("stats.savings")} (${savingsRate}%)`),
-            h("span", { class: "year-kpi-value num", style: { color: netColor } }, money(ys.net, { sign: true }))
+            h("span", { class: "year-kpi-value num" }, money(ys.net, { sign: true }))
         )
     );
 

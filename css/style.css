@@ -224,10 +224,8 @@ h1, h2, h3, .section-title { color: var(--primary-color); }
     .trend-scroll .trend .bars {
         padding-top: 0;
     }
-    .trend-scroll .trend-6 .bar-pair,
-    .trend-scroll .trend-12 .bars {
-        gap: 6px;
-    }
+    .trend-scroll .trend-6 .bar-pair { gap: 18px; }
+    .trend-scroll .trend-12 .bars { gap: 22px; }
     .trend-scroll .trend-6 .bar-slot,
     .trend-scroll .trend-12 .bar-slot {
         flex: 0 0 22px;
@@ -806,8 +804,8 @@ h1, h2, h3, .section-title { color: var(--primary-color); }
     animation: chart-bar-grow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease, filter 0.2s ease;
 }
-.bar-income { background: var(--stats-chart-income, #7BC62D); }
-.bar-expense { background: var(--stats-chart-expense, #183D2A); }
+.bar-income { background: var(--stats-chart-income); }
+.bar-expense { background: var(--stats-chart-expense); }
 .trend-col:not(.is-current) .bar { opacity: 0.78; }
 .bar.bar-highlight { opacity: 1; box-shadow: none !important; }
 .trend-6 .bar.bar-highlight { box-shadow: none !important; }
@@ -817,12 +815,12 @@ h1, h2, h3, .section-title { color: var(--primary-color); }
     bottom: calc(100% + 4px);
     left: 50%;
     transform: translateX(-50%);
-    padding: 2px 6px;
+    padding: 2px 5px;
     border-radius: 999px;
-    border: 1px solid #C8D9C5;
-    background: #FFFFFF;
-    color: #163020;
-    font-size: 11px;
+    border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--line));
+    background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+    color: var(--primary);
+    font-size: 10px;
     font-weight: 700;
     line-height: 1.25;
     white-space: nowrap;
@@ -831,19 +829,19 @@ h1, h2, h3, .section-title { color: var(--primary-color); }
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 .bar-value.is-income {
-    border-color: #88C932;
-    background: #F2FBE6;
-    color: #183D2A;
+    border-color: color-mix(in srgb, var(--accent-color) 55%, var(--line));
+    background: color-mix(in srgb, var(--accent-color) 22%, var(--surface));
+    color: var(--primary);
 }
 .bar:hover,
 .bar:active { filter: brightness(1.08); }
 .bar:hover ~ .bar-value,
-.bar:active ~ .bar-value { transform: translate(-50%, -2px); box-shadow: 0 4px 12px rgba(22, 54, 37, 0.18); }
+.bar:active ~ .bar-value { transform: translate(-50%, -2px); box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 18%, transparent); }
 .trend-label { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .trend-col.is-current .trend-label { color: var(--ink); font-weight: 700; }
 .trend-value { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
 .trend-12::before { height: 164px; }
-.trend-12 .bar-value { padding: 1px 4px; font-size: 9px; }
+.trend-12 .bar-value { padding: 2px 5px; font-size: 10px; }
 
 .chart-key { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 18px; padding-top: 2px; font-size: 13px; color: var(--muted); }
 .key { display: inline-flex; align-items: center; gap: 6px; }
@@ -851,12 +849,11 @@ h1, h2, h3, .section-title { color: var(--primary-color); }
 .key-income { background: var(--income); }
 .key-expense { background: var(--expense); }
 
-/* Cột và chú thích biểu đồ thu chi dùng chung màu xanh rừng. */
 .stats-page {
-    --stats-income: #15803D;
-    --stats-expense: #B91C1C;
-    --stats-chart-income: #7BC62D;
-    --stats-chart-expense: #183D2A;
+    --stats-income: var(--primary);
+    --stats-expense: var(--expense);
+    --stats-chart-income: var(--accent-color);
+    --stats-chart-expense: var(--primary);
 }
 .stats-page .amt-income { color: var(--stats-income); }
 .stats-page .amt-out,
@@ -867,6 +864,26 @@ h1, h2, h3, .section-title { color: var(--primary-color); }
 .stats-page .chart-key .key-income { background-color: var(--stats-chart-income); }
 .stats-page .bar-expense,
 .stats-page .chart-key .key-expense { background-color: var(--stats-chart-expense); }
+.stats-page .stats-overview .flow-item,
+.stats-page .stats-net,
+.stats-page .insight-card,
+.stats-page .year-kpi-card {
+    background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+    border-color: color-mix(in srgb, var(--primary) 18%, var(--line-soft));
+}
+.stats-page .trend-col.is-current .trend-label { color: var(--primary); }
+.stats-page .insight-value,
+.stats-page .year-kpi-value { color: var(--primary); }
+.stats-page .stats-mode-btn[aria-pressed="true"] {
+    background: var(--primary);
+    color: var(--primary-ink);
+    border-color: var(--primary);
+}
+.stats-page .bar-value.is-expense {
+    border-color: color-mix(in srgb, var(--primary) 35%, var(--line));
+    background: var(--primary);
+    color: var(--primary-ink);
+}
 
 /* ---------- Ngân sách ---------- */
 
@@ -1479,16 +1496,16 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 .year-cat-amt { font-size:12px; font-variant-numeric:tabular-nums; color:var(--expense,#dc2626); min-width:72px; text-align:right; }
 /* Báo cáo năm: đủ cao và rộng để đọc được cả 12 tháng. */
 .trend.trend-12 { grid-template-columns:repeat(12,minmax(0,1fr)); gap:clamp(4px,1vw,10px); }
-.trend-12 .bars { height:164px; padding-top:28px; gap:4px; overflow:visible; }
+.trend-12 .bars { height:164px; padding-top:28px; gap:22px; overflow:visible; }
 .trend-12 .bar-slot { width:clamp(8px,1.35vw,18px); }
 .trend-12 .trend-label { font-size:12px; }
 .trend-12 .trend-value { font-size:11px; }
 @media (max-width:600px) {
     .trend-12::before { height:112px; }
-    .trend-12 .bars { height:112px; padding-top:24px; gap:3px; }
+    .trend-12 .bars { height:112px; padding-top:24px; gap:22px; }
     .trend-12 .bar-slot { width:clamp(4px,34%,10px); }
     .trend-12 .bar { border-radius: 0 !important; }
-    .trend-12 .bar-value { font-size:8px; padding:1px 3px; }
+    .trend-12 .bar-value { font-size:10px; padding:2px 5px; }
     .trend-12 .trend-label { font-size:10px; }
     .trend-12 .trend-value { font-size:9px; }
     .stats-page .chart-key { padding-top:8px; font-size:12px; }
@@ -1894,17 +1911,6 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
     .cal-month-option.is-current,
     .cal-month-option.is-current:hover { background: #C2EC5A; color: #0F2419; }
 
-    .stats-page { --stats-chart-income: #C2EC5A; --stats-chart-expense: #3B8258; }
-    .bar-value {
-        border-color: #35664B;
-        background: #162E22;
-        color: #E8F3E5;
-    }
-    .bar-value.is-income {
-        border-color: #C2EC5A;
-        background: #1B3A29;
-        color: #C2EC5A;
-    }
     .dash-bar-val {
         border-color: #35664B;
         background: #1D3F2D;
@@ -1919,10 +1925,9 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
     .dash-bars { gap: 3px; }
     .dash-bar-val { padding: 2px 5px; font-size: 10px; }
     .trend:not(.trend-12) { column-gap: 3px; }
-    .trend:not(.trend-12) .bar-value,
-    .trend-12 .bar-value { padding: 1px 4px; font-size: 9px; }
+    .trend .bar-value { padding: 2px 5px; font-size: 10px; }
     .trend-6 { column-gap: 4px; }
-    .trend-6 .bar-pair { gap: 5px; }
+    .trend-6 .bar-pair { gap: 18px; }
     .trend-6 .bar-slot { flex-basis: 18px; width: 18px; }
 }
 
