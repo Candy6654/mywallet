@@ -15,7 +15,6 @@ const GUIDE_SECTIONS = [
         category: "start",
         iconName: "wallet",
         title: "1. Bắt đầu nhanh (Thiết lập ví & Số dư)",
-        keywords: "bat dau nhanh thiet lap vi so du hien co ban dau tien mat ngan hang momo cai dat ten",
         points: [
             {
                 lead: "Nhập số dư ngay khi mở app:",
@@ -32,7 +31,6 @@ const GUIDE_SECTIONS = [
         category: "tx",
         iconName: "catTransfer",
         title: "2. Ghi chép Thu – Chi & Chuyển tiền giữa các ví",
-        keywords: "ghi chep thu chi tieu nhap chuyen vi them giao dich sua xoa hoan tien",
         points: [
             {
                 lead: "Thêm giao dịch nhanh:",
@@ -53,7 +51,6 @@ const GUIDE_SECTIONS = [
         category: "stats",
         iconName: "calendar",
         title: "3. Tra cứu Lịch chi tiêu & Báo cáo Thống kê",
-        keywords: "lich chi tieu thang nam hom nay bao cao thong ke bieu do tron cot tiet kiem",
         points: [
             {
                 lead: "Trang Lịch chi tiêu:",
@@ -70,7 +67,6 @@ const GUIDE_SECTIONS = [
         category: "budget",
         iconName: "target",
         title: "4. Kiểm soát chi tiêu với Ngân sách",
-        keywords: "ngan sach han muc chi tieu danh muc an uong di chuyen giai tri hoc tap tien do phan tram",
         points: [
             {
                 lead: "Đặt hạn mức theo danh mục:",
@@ -87,7 +83,6 @@ const GUIDE_SECTIONS = [
         category: "backup",
         iconName: "shieldCheck",
         title: "5. Bảo vệ, Sao lưu dữ liệu & Cài đặt ra màn hình chính",
-        keywords: "bao mat sao luu khoi phuc du lieu json localstorage offline man hinh chinh pwa",
         points: [
             {
                 lead: "Bảo mật 100% trên thiết bị:",
@@ -105,46 +100,13 @@ const GUIDE_SECTIONS = [
     }
 ];
 
-function normalizeText(value) {
-    return String(value ?? "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/đ/g, "d")
-        .replace(/Đ/g, "D")
-        .toLowerCase()
-        .trim();
-}
-
 export function openUserGuide() {
     const existing = document.querySelector(".guide-backdrop");
     if (existing) return;
 
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     let activeFilter = "all";
-    let searchQuery = "";
     const openIds = new Set(["start"]);
-
-    const searchInput = h("input", {
-        class: "guide-search-input",
-        type: "search",
-        placeholder: "Tìm nhanh hướng dẫn (ví dụ: chuyển ví, sao lưu, lịch...)",
-        "aria-label": "Tìm nhanh hướng dẫn",
-        autocomplete: "off"
-    });
-
-    const clearBtn = h("button", {
-        class: "guide-search-clear",
-        type: "button",
-        "aria-label": "Xóa tìm kiếm",
-        hidden: true,
-        onclick: () => {
-            searchInput.value = "";
-            searchQuery = "";
-            clearBtn.hidden = true;
-            renderSections();
-            searchInput.focus();
-        }
-    }, icon("x", 15));
 
     const filterRow = h("div", {
         class: "guide-filters",
@@ -176,57 +138,18 @@ export function openUserGuide() {
 
     const bodyEl = h("div", { class: "guide-body" });
 
-    function matchesSection(section, queryNorm) {
-        if (activeFilter !== "all" && section.category !== activeFilter) return false;
-        if (!queryNorm) return true;
-
-        const haystack = normalizeText(
-            `${section.title} ${section.keywords} ${section.points.map(p => `${p.lead} ${p.text}`).join(" ")}`
-        );
-        return queryNorm.split(/\s+/).every(token => haystack.includes(token));
-    }
-
     function renderSections() {
-        const queryNorm = normalizeText(searchQuery);
-        const filtered = GUIDE_SECTIONS.filter(section => matchesSection(section, queryNorm));
-        const autoExpand = Boolean(queryNorm) || activeFilter !== "all";
+        const filtered = activeFilter === "all"
+            ? GUIDE_SECTIONS
+            : GUIDE_SECTIONS.filter(section => section.category === activeFilter);
 
         bodyEl.replaceChildren();
 
-        if (filtered.length === 0) {
-            bodyEl.append(
-                h("div", { class: "guide-empty" },
-                    h("div", { class: "guide-empty-icon", "aria-hidden": "true" }, icon("search", 22)),
-                    h("p", { class: "guide-empty-title" }, "Không tìm thấy hướng dẫn phù hợp"),
-                    h("p", { class: "guide-empty-text" }, "Hãy thử từ khóa khác như \"chuyển ví\", \"sao lưu\", \"lịch\" hoặc chọn \"Tất cả\".")
-                )
-            );
-            return;
-        }
-
         for (const section of filtered) {
-            const isOpen = autoExpand || openIds.has(section.id);
+            const isOpen = activeFilter !== "all" || openIds.has(section.id);
             const item = h("article", { class: `guide-item${isOpen ? " is-open" : ""}` });
 
-            const trigger = h("button", {
-                class: "guide-item-trigger",
-                type: "button",
-                "aria-expanded": String(isOpen),
-                onclick: () => {
-                    const nextOpen = !item.classList.contains("is-open");
-                    item.classList.toggle("is-open", nextOpen);
-                    trigger.setAttribute("aria-expanded", String(nextOpen));
-                    content.hidden = !nextOpen;
-                    if (nextOpen) openIds.add(section.id);
-                    else openIds.delete(section.id);
-                }
-            },
-                h("span", { class: "guide-item-icon", "aria-hidden": "true" }, icon(section.iconName, 18)),
-                h("span", { class: "guide-item-title" }, section.title),
-                h("span", { class: "guide-item-chevron", "aria-hidden": "true" }, icon("chevronDown", 18))
-            );
-
-            const content = h("div", { class: "guide-item-content", hidden: !isOpen },
+            const content = h("div", { class: "guide-item-content" },
                 h("ul", { class: "guide-points" },
                     section.points.map(point =>
                         h("li", { class: "guide-point" },
@@ -237,16 +160,27 @@ export function openUserGuide() {
                 )
             );
 
+            const trigger = h("button", {
+                class: "guide-item-trigger",
+                type: "button",
+                "aria-expanded": String(isOpen),
+                onclick: () => {
+                    const nextOpen = !item.classList.contains("is-open");
+                    item.classList.toggle("is-open", nextOpen);
+                    trigger.setAttribute("aria-expanded", String(nextOpen));
+                    if (nextOpen) openIds.add(section.id);
+                    else openIds.delete(section.id);
+                }
+            },
+                h("span", { class: "guide-item-icon", "aria-hidden": "true" }, icon(section.iconName, 18)),
+                h("span", { class: "guide-item-title" }, section.title),
+                h("span", { class: "guide-item-chevron", "aria-hidden": "true" }, icon("chevronDown", 18))
+            );
+
             item.append(trigger, content);
             bodyEl.append(item);
         }
     }
-
-    searchInput.addEventListener("input", () => {
-        searchQuery = searchInput.value;
-        clearBtn.hidden = !searchQuery;
-        renderSections();
-    });
 
     const closeBtnTop = h("button", {
         class: "guide-close-icon",
@@ -274,11 +208,6 @@ export function openUserGuide() {
                     h("h2", { id: "guide-modal-title", class: "guide-title" }, "Hướng dẫn sử dụng MyWallet")
                 ),
                 closeBtnTop
-            ),
-            h("div", { class: "guide-search" },
-                h("span", { class: "guide-search-icon", "aria-hidden": "true" }, icon("search", 16)),
-                searchInput,
-                clearBtn
             ),
             filterRow
         ),
@@ -317,7 +246,7 @@ export function openUserGuide() {
     document.body.classList.add("no-scroll");
     document.addEventListener("keydown", onKeyDown);
     document.body.append(backdrop);
-    requestAnimationFrame(() => searchInput.focus());
+    requestAnimationFrame(() => closeBtnTop.focus());
 }
 
 export function helpButton() {

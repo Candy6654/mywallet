@@ -2157,16 +2157,19 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
     flex: 1 1 auto;
     overflow-y: auto;
     padding: 16px 20px;
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 10px;
-    align-content: start;
 }
 
 .guide-item {
+    flex: none;
+    height: auto;
+    max-height: none;
+    overflow: visible;
     border: 1px solid #DCE8D8;
     border-radius: 16px;
     background: #FFFFFF;
-    overflow: hidden;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -2229,7 +2232,16 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 }
 
 .guide-item-content {
-    padding: 0 16px 15px 61px;
+    display: none;
+}
+
+.guide-item.is-open .guide-item-content {
+    display: block;
+    padding: 0 18px 16px 18px;
+    line-height: 1.6;
+    height: auto;
+    max-height: none;
+    overflow: visible;
 }
 
 .guide-points {
