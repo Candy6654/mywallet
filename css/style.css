@@ -153,6 +153,55 @@ h1, h2, h3, .section-title { color: var(--primary-color); }
     textarea {
         font-size: 16px !important;
     }
+
+    .sidebar,
+    .sidebar .brand,
+    .sidebar .side-note {
+        display: none !important;
+    }
+
+    .tabbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 12px;
+        height: auto;
+        min-height: 58px;
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        overflow: hidden;
+    }
+
+    .tab,
+    .tab-slot {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .tab {
+        min-height: 46px;
+    }
+
+    .tab-slot {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .tab-fab {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+        min-height: 46px;
+        border-radius: 50%;
+        margin: 0;
+        top: auto;
+        transform: none;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 12px rgba(15, 44, 27, 0.28);
+    }
 }
 
 /* ---------- Khung trang ---------- */
