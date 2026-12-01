@@ -123,14 +123,8 @@ h1, h2, h3, .section-title { color: var(--primary-color); }
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px;
-        background: color-mix(in srgb, var(--surface) 94%, transparent);
-        border-bottom: 1px solid var(--line);
-        -webkit-backdrop-filter: saturate(1.4) blur(12px);
-        backdrop-filter: saturate(1.4) blur(12px);
-        position: sticky;
-        top: 0;
-        z-index: 15;
+        padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 4px 16px;
+        background: var(--bg-color);
     }
 
     .mobile-header-logo {
@@ -142,7 +136,7 @@ h1, h2, h3, .section-title { color: var(--primary-color); }
     }
 
     .mobile-header-title {
-        font-size: 18px;
+        font-size: 17px;
         font-weight: 700;
         letter-spacing: -0.02em;
         color: var(--ink);
@@ -201,6 +195,48 @@ h1, h2, h3, .section-title { color: var(--primary-color); }
         align-items: center;
         justify-content: center;
         box-shadow: 0 4px 12px rgba(15, 44, 27, 0.28);
+    }
+
+    .trend-scroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-top: 28px;
+        scrollbar-width: none;
+    }
+    .trend-scroll::-webkit-scrollbar {
+        display: none;
+    }
+    .trend-scroll .trend {
+        width: max-content;
+        min-width: 100%;
+        gap: 8px;
+    }
+    .trend-scroll .trend.trend-6 {
+        grid-template-columns: repeat(6, minmax(82px, 1fr));
+    }
+    .trend-scroll .trend.trend-12 {
+        grid-template-columns: repeat(12, minmax(82px, 1fr));
+        gap: 8px;
+    }
+    .trend-scroll .trend-col {
+        min-width: 82px;
+    }
+    .trend-scroll .trend .bars {
+        padding-top: 0;
+    }
+    .trend-scroll .trend-6 .bar-pair,
+    .trend-scroll .trend-12 .bars {
+        gap: 6px;
+    }
+    .trend-scroll .trend-6 .bar-slot,
+    .trend-scroll .trend-12 .bar-slot {
+        flex: 0 0 22px;
+        width: 22px;
+        max-width: 22px;
+    }
+    .trend-scroll .trend .bar-value {
+        font-size: 10px;
+        padding: 2px 5px;
     }
 }
 
@@ -762,7 +798,9 @@ h1, h2, h3, .section-title { color: var(--primary-color); }
     display: block;
     width: 100%;
     height: 100%;
-    border-radius: 8px 8px 4px 4px;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
     cursor: pointer;
     transform-origin: bottom;
     animation: chart-bar-grow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
@@ -771,8 +809,8 @@ h1, h2, h3, .section-title { color: var(--primary-color); }
 .bar-income { background: var(--stats-chart-income, #7BC62D); }
 .bar-expense { background: var(--stats-chart-expense, #183D2A); }
 .trend-col:not(.is-current) .bar { opacity: 0.78; }
-.bar.bar-highlight { opacity: 1; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-color) 55%, transparent); }
-.trend-6 .bar.bar-highlight { box-shadow: none; }
+.bar.bar-highlight { opacity: 1; box-shadow: none !important; }
+.trend-6 .bar.bar-highlight { box-shadow: none !important; }
 .bar-value {
     position: absolute;
     z-index: 2;
@@ -1449,7 +1487,7 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
     .trend-12::before { height:112px; }
     .trend-12 .bars { height:112px; padding-top:24px; gap:3px; }
     .trend-12 .bar-slot { width:clamp(4px,34%,10px); }
-    .trend-12 .bar { border-radius:4px 4px 1px 1px; }
+    .trend-12 .bar { border-radius: 0 !important; }
     .trend-12 .bar-value { font-size:8px; padding:1px 3px; }
     .trend-12 .trend-label { font-size:10px; }
     .trend-12 .trend-value { font-size:9px; }

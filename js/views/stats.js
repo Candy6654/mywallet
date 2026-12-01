@@ -55,7 +55,7 @@ function trendChart(rows, { cols = 6 } = {}) {
     const barHeight = value => (value > 0 ? `max(${(value / max) * 100}%, 4px)` : "0");
     const extraClass = cols === 12 ? " trend-12" : " trend-6";
 
-    return h(
+    const chart = h(
         "div",
         { class: `trend${extraClass}`, role: "img", "aria-label": cols === 12 ? t("stats.monthly_compare") : t("stats.trend_title") },
         rows.map(row => {
@@ -107,6 +107,15 @@ function trendChart(rows, { cols = 6 } = {}) {
             );
         })
     );
+
+    const scroller = h("div", { class: "trend-scroll" }, chart);
+    requestAnimationFrame(() => {
+        if (window.innerWidth <= 768) {
+            scroller.scrollLeft = scroller.scrollWidth;
+        }
+    });
+
+    return scroller;
 }
 
 /* ================================================================
