@@ -2072,8 +2072,13 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
     width: 42px;
     height: 42px;
     border-radius: 12px;
-    background: #E8F5E3;
-    color: #183D2A;
+    background: #E4F0E2 !important;
+    color: #183D2A !important;
+}
+
+.guide-entry-icon svg {
+    color: #183D2A !important;
+    stroke: #183D2A !important;
 }
 
 .guide-entry-copy {
@@ -2085,19 +2090,21 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 
 .guide-entry-title {
     font-size: 15px;
+    color: #183D2A !important;
     font-weight: 700;
-    color: #183D2A;
+    opacity: 1 !important;
 }
 
 .guide-entry-desc {
     font-size: 13px;
-    color: var(--muted);
+    color: #4A6355 !important;
     line-height: 1.4;
+    opacity: 1 !important;
 }
 
 .guide-entry-arrow {
     flex: none;
-    color: var(--muted);
+    color: #4A6355 !important;
 }
 
 .guide-backdrop {
@@ -2328,6 +2335,8 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 .guide-item-title {
     flex: 1;
     min-width: 0;
+    color: #183D2A !important;
+    opacity: 1 !important;
 }
 
 .guide-item-chevron {
@@ -2369,7 +2378,8 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
     padding-left: 14px;
     font-size: 13.5px;
     line-height: 1.55;
-    color: #2F4B3B;
+    color: #2C4437 !important;
+    opacity: 1 !important;
 }
 
 .guide-point::before {
@@ -2384,7 +2394,8 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 }
 
 .guide-point strong {
-    color: #183D2A;
+    color: #2C4437 !important;
+    opacity: 1 !important;
 }
 
 .guide-empty {
@@ -2496,11 +2507,19 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
         background: rgba(194, 236, 90, 0.08);
     }
     .guide-entry-icon {
-        background: rgba(194, 236, 90, 0.14);
-        color: #C2EC5A;
+        background: #1F3F2F !important;
+        color: #C2EC5A !important;
+    }
+    .guide-entry-icon svg {
+        color: #C2EC5A !important;
+        stroke: #C2EC5A !important;
     }
     .guide-entry-title {
-        color: #E8F3E5;
+        color: #E8F3E5 !important;
+    }
+    .guide-entry-desc,
+    .guide-entry-arrow {
+        color: #A3B8AC !important;
     }
     .guide-modal {
         border-color: #2D5A42;
@@ -2567,6 +2586,9 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
     .guide-item-trigger {
         color: #E8F3E5;
     }
+    .guide-item-title {
+        color: #E8F3E5 !important;
+    }
     .guide-item-trigger:hover {
         background: rgba(255, 255, 255, 0.03);
     }
@@ -2583,13 +2605,13 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
         color: #A7C2B0;
     }
     .guide-point {
-        color: #C8DACD;
+        color: #C8DACD !important;
     }
     .guide-point::before {
         background: #C2EC5A;
     }
     .guide-point strong {
-        color: #FFFFFF;
+        color: #FFFFFF !important;
     }
     .guide-empty-icon {
         background: rgba(194, 236, 90, 0.14);
