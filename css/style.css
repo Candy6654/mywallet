@@ -155,14 +155,30 @@ h1, h2, h3, .section-title { color: var(--primary-color); }
     }
 
     .tabbar {
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        z-index: 1000;
+        border-radius: 18px 18px 0 0 !important;
+        border-left: 0;
+        border-right: 0;
+        border-bottom: 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 6px 12px;
+        padding: 8px 12px max(8px, env(safe-area-inset-bottom, 0px)) 12px !important;
         height: auto;
         min-height: 58px;
-        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
         overflow: hidden;
+    }
+
+    main,
+    #view {
+        padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
     }
 
     .tab,
@@ -2090,14 +2106,14 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 
 .guide-entry-title {
     font-size: 15px;
-    color: #183D2A !important;
+    color: var(--ink, #183D2A) !important;
     font-weight: 700;
     opacity: 1 !important;
 }
 
 .guide-entry-desc {
     font-size: 13px;
-    color: #4A6355 !important;
+    color: var(--muted, #4A6355);
     line-height: 1.4;
     opacity: 1 !important;
 }
@@ -2378,7 +2394,7 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
     padding-left: 14px;
     font-size: 13.5px;
     line-height: 1.55;
-    color: #2C4437 !important;
+    color: var(--ink, #183D2A) !important;
     opacity: 1 !important;
 }
 
@@ -2394,7 +2410,7 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
 }
 
 .guide-point strong {
-    color: #2C4437 !important;
+    color: var(--primary-color, #163828) !important;
     opacity: 1 !important;
 }
 
@@ -2491,147 +2507,4 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--primary)
     .guide-item-content { padding: 0 14px 13px 16px; }
     .guide-footer { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
     .guide-done-btn { width: 100%; }
-}
-
-@media (prefers-color-scheme: dark) {
-    .header-action-btn {
-        background: #162E22;
-        border-color: #2A4D3A;
-        color: #E8F3E5;
-    }
-    .header-action-btn:hover {
-        background: #1F3F2F;
-        border-color: #3D6B52;
-    }
-    .guide-entry-btn:hover {
-        background: rgba(194, 236, 90, 0.08);
-    }
-    .guide-entry-icon {
-        background: #1F3F2F !important;
-        color: #C2EC5A !important;
-    }
-    .guide-entry-icon svg {
-        color: #C2EC5A !important;
-        stroke: #C2EC5A !important;
-    }
-    .guide-entry-title {
-        color: #E8F3E5 !important;
-    }
-    .guide-entry-desc,
-    .guide-entry-arrow {
-        color: #A3B8AC !important;
-    }
-    .guide-modal {
-        border-color: #2D5A42;
-        background: #13281D;
-        color: #E8F3E5;
-        box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
-    }
-    .guide-header {
-        border-bottom-color: rgba(232, 243, 229, 0.1);
-        background: #0F2117;
-    }
-    .guide-title-badge {
-        background: rgba(194, 236, 90, 0.16);
-        color: #C2EC5A;
-    }
-    .guide-title {
-        color: #E8F3E5;
-    }
-    .guide-close-icon {
-        border-color: #2D5A42;
-        background: #183425;
-        color: #E8F3E5;
-    }
-    .guide-close-icon:hover {
-        background: #234935;
-    }
-    .guide-search-icon {
-        color: #93B09D;
-    }
-    .guide-search-input {
-        border-color: #2D5A42;
-        background: #183425;
-        color: #E8F3E5;
-    }
-    .guide-search-input:focus {
-        border-color: #C2EC5A;
-        box-shadow: 0 0 0 3px rgba(194, 236, 90, 0.2);
-    }
-    .guide-search-input::placeholder {
-        color: #7E9A88;
-    }
-    .guide-search-clear {
-        background: #244835;
-        color: #E8F3E5;
-    }
-    .guide-filter-pill {
-        background: rgba(194, 236, 90, 0.14);
-        color: #E8F3E5;
-    }
-    .guide-filter-pill:hover {
-        background: rgba(194, 236, 90, 0.24);
-    }
-    .guide-filter-pill[aria-pressed="true"] {
-        background: #C2EC5A;
-        color: #0F2419;
-    }
-    .guide-item {
-        border-color: rgba(232, 243, 229, 0.12);
-        background: #173022;
-    }
-    .guide-item.is-open {
-        border-color: rgba(194, 236, 90, 0.45);
-    }
-    .guide-item-trigger {
-        color: #E8F3E5;
-    }
-    .guide-item-title {
-        color: #E8F3E5 !important;
-    }
-    .guide-item-trigger:hover {
-        background: rgba(255, 255, 255, 0.03);
-    }
-    .guide-item-icon {
-        background: rgba(194, 236, 90, 0.14);
-        color: #C2EC5A;
-    }
-    .guide-item.is-open .guide-item-icon {
-        background: #C2EC5A;
-        color: #0F2419;
-    }
-    .guide-item-chevron,
-    .guide-item.is-open .guide-item-chevron {
-        color: #A7C2B0;
-    }
-    .guide-point {
-        color: #C8DACD !important;
-    }
-    .guide-point::before {
-        background: #C2EC5A;
-    }
-    .guide-point strong {
-        color: #FFFFFF !important;
-    }
-    .guide-empty-icon {
-        background: rgba(194, 236, 90, 0.14);
-        color: #C2EC5A;
-    }
-    .guide-empty-title {
-        color: #E8F3E5;
-    }
-    .guide-footer {
-        border-top-color: rgba(232, 243, 229, 0.1);
-        background: #0F2117;
-    }
-    .guide-footer-note {
-        color: #A7C2B0;
-    }
-    .guide-footer-note svg {
-        color: #C2EC5A;
-    }
-    .guide-done-btn {
-        background: #C2EC5A;
-        color: #0F2419;
-    }
 }
